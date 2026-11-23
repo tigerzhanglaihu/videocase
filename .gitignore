@@ -1,0 +1,8 @@
+.idea/
+.trae/
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+artifacts/
+*.mp4

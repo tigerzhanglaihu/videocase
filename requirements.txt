@@ -1,0 +1,11 @@
+opencv-python>=4.8
+numpy>=1.24
+paddleocr>=2.7
+paddlepaddle>=2.6
+loguru>=0.7
+fastapi>=0.110
+uvicorn[standard]>=0.27
+python-multipart>=0.0.9
+requests>=2.31
+Pillow>=10.0
+ImageHash>=4.3
