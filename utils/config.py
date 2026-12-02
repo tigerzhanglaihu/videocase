@@ -8,7 +8,6 @@ PROFILE_PATH = Path(__file__).resolve().parents[1] / "config" / "video_profiles.
 
 CHAT_IMAGE_MERGE_CONFIG = {
     "enabled": True,
-    "batch_size": 10,
 }
 
 

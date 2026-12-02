@@ -14,6 +14,16 @@ _DATE_MARKER = re.compile(
     r"今天|昨天|前天|星期[一二三四五六日天]|周[一二三四五六日天])"
 )
 _DAYPART = re.compile(r"凌晨|早上|上午|中午|下午|晚上")
+_DATE_SEPARATOR_TEXT = re.compile(
+    r"^(?:(?:\d{4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*[日号]?|"
+    r"\d{1,2}\s*月\s*\d{1,2}\s*[日号]?|"
+    r"\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}|"
+    r"今天|今日|昨天|前天|星期[一二三四五六日天]|周[一二三四五六日天])?)?"
+    r"(?:凌晨|早上|上午|中午|下午|晚上)?\d{1,2}[:：]\d{2}$|"
+    r"^(?:\d{4}\s*年\s*\d{1,2}\s*月\s*\d{1,2}\s*[日号]?|"
+    r"\d{1,2}\s*月\s*\d{1,2}\s*[日号]?|"
+    r"\d{4}[-/.]\d{1,2}[-/.]\d{1,2}|\d{1,2}[-/.]\d{1,2}|"
+    r"今天|今日|昨天|前天|星期[一二三四五六日天]|周[一二三四五六日天])$")
 _RELATIVE_DAYS = (("前天", -2), ("昨天", -1), ("今天", 0), ("今日", 0))
 # A backward jump larger than this inside one aligned position segment is
 # treated as a midnight rollover rather than a clock misread.
@@ -61,9 +71,13 @@ def parse_visible_time(text: Any) -> dict[str, Any] | None:
     }
 
 
-def is_date_separator(text: Any, bbox: list[Any], frame_height: int) -> dict[str, Any] | None:
-    """Recognize centered content timestamps, excluding the fixed status bar."""
+def is_date_separator(text: Any, bbox: list[Any], frame_height: int,
+                      frame_width: int | None = None) -> dict[str, Any] | None:
+    """Recognize concise, centered chat date/time labels, excluding UI clocks."""
     normalized = re.sub(r"\s+", "", str(text or ""))
+    normalized = normalized.strip("。.,，:：|·-—")
+    if not normalized or not _DATE_SEPARATOR_TEXT.fullmatch(normalized):
+        return None
     parsed = parse_visible_time(normalized)
     date_match = _DATE_MARKER.search(normalized)
     if parsed is None and date_match is None:
@@ -73,7 +87,9 @@ def is_date_separator(text: Any, bbox: list[Any], frame_height: int) -> dict[str
                   "date_context": date_match.group(0) if date_match else None}
     if len(bbox) != 4 or frame_height <= 0:
         return None
-    y, height = float(bbox[1]), float(bbox[3])
-    if y + height <= frame_height * 0.07:
+    x, y, width, height = (float(value) for value in bbox)
+    if y + height <= frame_height * 0.07 or y >= frame_height * 0.90:
+        return None
+    if frame_width and frame_width > 0 and abs(x + width / 2 - frame_width / 2) > frame_width * 0.30:
         return None
     return parsed

@@ -7,9 +7,8 @@ from loguru import logger
 from pathlib import Path
 from typing import Any
 
-from utils.chat_recognition import recognize_chat_frame
+from utils.chat_recognition import evaluate_chat_frame
 from utils.classifier import Classification
-from utils.ocr_frame import is_chat_observation
 from utils.run_artifacts import KeyframeRunLog
 
 RATIOS = (0.4, 0.5, 0.6)
@@ -48,6 +47,7 @@ def extract_classifier_frames(
 
         frames: list[tuple[int, float, Any]] = []
         observations: dict[int, dict[str, Any]] = {}
+        frame_verdicts: list[str] = []
         for ratio in RATIOS:
             frame_index = min(total_frames - 1, max(0, round((total_frames - 1) * ratio)))
             capture.set(cv2.CAP_PROP_POS_FRAMES, frame_index)
@@ -59,27 +59,40 @@ def extract_classifier_frames(
             if run_log is not None:
                 run_log.save_frame("classifier", frame_index, timestamp, image)
 
-            observation = recognize_chat_frame(image, frame_index, timestamp)
-            observations[frame_index] = observation
             frames.append((frame_index, timestamp, image))
+            evaluation = evaluate_chat_frame(image, frame_index, timestamp)
+            frame_verdicts.append(evaluation["verdict"])
+            observation = evaluation["observation"]
+            observations[frame_index] = observation
 
-            if is_chat_observation(observation, image.shape,
-                                   source=f"{Path(path).name}@{ratio:.0%}"):
+            if evaluation["verdict"] == "CHAT":
                 confidence = max((float(message.get("confidence") or 0.0)
                                   for message in observation.get("messages", [])), default=0.0)
-                logger.info("Chat frame detected at {:.0%}, stop classifier frame extraction", ratio)
+                logger.info("Chat frame detected at {:.0%} with score {:.2f}; stop classifier frame extraction",
+                            ratio, evaluation["score"])
                 return (
                     Classification("CHAT", "GENERIC", confidence,
-                                   f"Chat content detected in {len(frames)} of {len(RATIOS)} "
-                                   "sampled frames.", "chat_ocr"),
+                                   f"Chat content detected at {ratio:.0%} with score "
+                                   f"{evaluation['score']:.2f}; reasons: "
+                                   f"{', '.join(evaluation['reasons']) or 'chat evidence'}.", "chat_ocr"),
                     frames,
                     observations,
                 )
 
-        logger.info("No chat content in classifier frames: indices={}", sorted(observations))
+        if frame_verdicts and all(verdict == "NON_CHAT" for verdict in frame_verdicts):
+            classification = Classification(
+                "NON_CHAT", "UNKNOWN", 0.0,
+                "All sampled frames were rejected by chat visual and OCR evidence.", "chat_ocr",
+            )
+        else:
+            classification = Classification(
+                "UNKNOWN", "UNKNOWN", 0.0,
+                "No sampled frame reached the chat confidence threshold.", "chat_ocr",
+            )
+        logger.info("No chat content in classifier frames: indices={} verdicts={}",
+                    sorted(observations), frame_verdicts)
         return (
-            Classification("UNKNOWN", "UNKNOWN", 0.0,
-                           "No chat content was detected in the sampled frames.", "chat_ocr"),
+            classification,
             frames,
             observations,
         )

@@ -16,7 +16,7 @@ python main.py input.mp4 --type CHAT --compare-keyframes --output comparison.jso
 
 每次运行会在 `artifacts/keyframes/<视频名>/<运行编号>/` 保存分类帧和 CHAT 分析采样帧，并生成 `manifest.json`，记录帧号、时间戳、尺寸及用途。分类帧之后被分析流程复用时，只保存一张图，并在清单中记录两种用途。
 
-CHAT 处理分成两个阶段：先完成所有采样帧的独立识别，再做跨帧关联和最终排序。观察记录分别保存 `frame_id` / `video_time`、消息 `screen_y`、消息自身的 `message_time` 和 `time_status`；无法识别的消息时间为 `null` / `UNKNOWN`。时间分隔符作为单独的 `date_separators` 上下文，不混进消息文本。平铺的 `utils/text_matching.py`、`utils/message_time.py`、`utils/ui_filter.py`、`utils/message_associator.py` 和 `utils/conversation_ordering.py` 分别负责文本匹配、可见时间解析、固定 UI 过滤、跨帧关联和时间/帧序排序；`conversation_reconstructor.py` 编排第二阶段。输出保留逐帧 `observations`，并额外提供重建后的 `conversation`（旧版 `messages` 字段保留兼容）。同一消息时间冲突会保留原始观察，标记 `CONFLICT`，不覆盖选择。未知时间可由同帧已知时间邻居提供相对插入位置，但不会生成虚构发送时间。视频观察时间不会作为消息发送时间。
+CHAT 处理分成两个阶段：先完成所有采样帧的独立识别，再做跨帧关联和最终排序。观察记录分别保存 `frame_id` / `video_time`、消息 `screen_y`、消息自身的 `message_time` 和 `time_status`；无法识别的消息时间为 `null` / `UNKNOWN`。时间分隔符作为单独的 `date_separators` 上下文，不混进消息文本。平铺的 `utils/text_matching.py`、`utils/message_time.py`、`utils/ui_filter.py`、`utils/message_associator.py` 和 `utils/conversation_ordering.py` 分别负责文本匹配、可见时间解析、固定 UI 过滤、跨帧关联和时间/帧序排序；`conversation_reconstructor.py` 编排第二阶段。输出保留逐帧 `observations`，并提供重建后的 `conversation` 作为唯一的最终消息列表。同一消息时间冲突会保留原始观察，标记 `CONFLICT`，不覆盖选择。未知时间可由同帧已知时间邻居提供相对插入位置，但不会生成虚构发送时间。视频观察时间不会作为消息发送时间。
 
 也可独立对已经抽出的截图目录筛选聊天滚动关键帧，不会接入视频 OCR 流程：
 

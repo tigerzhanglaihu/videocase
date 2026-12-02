@@ -30,7 +30,7 @@ def _summary(result: dict[str, Any]) -> dict[str, Any]:
     video = result.get("video", {})
     classification = result.get("classification", {})
     quality = result.get("quality", {})
-    messages = result.get("messages", [])
+    conversation = result.get("conversation", [])
     return {
         "video": {
             "path": video.get("path"),
@@ -46,9 +46,8 @@ def _summary(result: dict[str, Any]) -> dict[str, Any]:
         "keyframe_manifest": result.get("keyframe_manifest"),
         "quality": quality,
         "reconstruction": result.get("reconstruction"),
-        "conversation": result.get("conversation", messages),
-        "message_count": len(messages),
-        "messages": messages,
+        "conversation": conversation,
+        "message_count": len(conversation),
         "observation_count": len(result.get("observations", [])),
     }
 
@@ -79,7 +78,7 @@ def main() -> int:
         result = process_video(
             input_path=args.input,
             platform=args.platform,
-            debug=args.debug,
+            debugflag=args.debug,
         )
     except Exception as exc:
         print(f"PIPELINE ERROR: {type(exc).__name__}: {exc}", file=sys.stderr)

@@ -20,9 +20,10 @@ class KeyframeRunLog:
         self.directory.mkdir(parents=True, exist_ok=False)
         self.stage_directories = {
             "frames": self.directory / "frames",
-            "forward_frames": self.directory / "forward_frames",
-            "reverse_frames": self.directory / "reverse_frames",
+            "forward_frames": self.directory / "keyframes_forward",
+            "reverse_frames": self.directory / "keyframes_reverse",
             "keyframes": self.directory / "keyframes",
+            "long_images": self.directory / "long_images",
             "summary": self.directory / "summary",
         }
         for stage_dir in self.stage_directories.values():
@@ -50,10 +51,12 @@ class KeyframeRunLog:
         for name, directory in self.stage_directories.items():
             image_count = sum(
                 1 for path in directory.iterdir()
-                if path.is_file() and path.suffix.lower() in {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+                if path.is_file()
+                and path.suffix.lower() in {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
+                and not path.stem.lower().endswith("_debug")
             )
             self._manifest["artifacts"][name] = {
-                "directory": name,
+                "directory": directory.name,
                 "image_count": image_count,
             }
 

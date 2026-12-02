@@ -6,6 +6,7 @@ import argparse
 import json
 from pathlib import Path
 
+from business.chat_summary import print_conversation_json
 from business.video_business import process_video
 
 
@@ -15,6 +16,12 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument("-o", "--output", dest="output_path", type=Path)
     parser.add_argument("--platform", choices=("WECHAT", "QQ", "TELEGRAM", "GENERIC"))
     parser.add_argument("--debug", action="store_true")
+    parser.add_argument(
+        "--print",
+        dest="print_conversation",
+        action="store_true",
+        help="Print the recognized conversation after writing the JSON output (requires -o).",
+    )
     frame_mode = parser.add_mutually_exclusive_group()
     frame_mode.add_argument(
         "--keyframe-experiment",
@@ -30,11 +37,15 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main() -> int:
-    args = build_parser().parse_args()
+    parser = build_parser()
+    args = parser.parse_args()
+    if args.print_conversation and not args.output_path:
+        parser.error("--print requires -o/--output so the conversation can be read from JSON.")
+
     result = process_video(
         args.input_path,
         platform=args.platform,
-        debug=args.debug,
+        debugflag=args.debug,
         keyframe_experiment=args.keyframe_experiment,
         compare_keyframes=args.compare_keyframes,
     )
@@ -42,6 +53,8 @@ def main() -> int:
     if args.output_path:
         args.output_path.parent.mkdir(parents=True, exist_ok=True)
         args.output_path.write_text(rendered + "\n", encoding="utf-8")
+        if args.print_conversation:
+            print_conversation_json(args.output_path)
     else:
         print(rendered)
     return 0

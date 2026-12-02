@@ -1,0 +1,7868 @@
+{
+  "video": {
+    "duration_seconds": 21.066666666666666,
+    "width": 592,
+    "height": 1280,
+    "fps": 27.86392405063291,
+    "frame_count": 587,
+    "filename": "1a9d9ac108c782ffaaab5ba928e4039f.mp4"
+  },
+  "classification": {
+    "type": "CHAT",
+    "platform": "WECHAT",
+    "confidence": 0.9977,
+    "reason": "Chat content detected at 40% with score 1.00; reasons: multiple_chat_messages.",
+    "source": "chat_ocr"
+  },
+  "conversation": [
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "[图片]",
+      "msg_type": "image",
+      "position": [
+        0,
+        337,
+        592,
+        48
+      ],
+      "source_file": "frame_00000000_000000.000s.png",
+      "frame_index": 0,
+      "timestamp_seconds": 0.0,
+      "sources": [
+        {
+          "source_image_index": 0,
+          "source_index": 0,
+          "source_file": "frame_00000000_000000.000s.png",
+          "frame_index": 0,
+          "timestamp_seconds": 0.0,
+          "position": [
+            0,
+            337,
+            592,
+            48
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "Not Playing",
+      "msg_type": "text",
+      "position": [
+        0,
+        337,
+        592,
+        48
+      ],
+      "source_file": "frame_00000000_000000.000s.png",
+      "frame_index": 0,
+      "timestamp_seconds": 0.0,
+      "sources": [
+        {
+          "source_image_index": 0,
+          "source_index": 1,
+          "source_file": "frame_00000000_000000.000s.png",
+          "frame_index": 0,
+          "timestamp_seconds": 0.0,
+          "position": [
+            0,
+            337,
+            592,
+            48
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "[图片]",
+      "msg_type": "image",
+      "position": [
+        0,
+        489,
+        592,
+        84
+      ],
+      "source_file": "frame_00000000_000000.000s.png",
+      "frame_index": 0,
+      "timestamp_seconds": 0.0,
+      "sources": [
+        {
+          "source_image_index": 0,
+          "source_index": 2,
+          "source_file": "frame_00000000_000000.000s.png",
+          "frame_index": 0,
+          "timestamp_seconds": 0.0,
+          "position": [
+            0,
+            489,
+            592,
+            84
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "[图片]",
+      "msg_type": "image",
+      "position": [
+        0,
+        462,
+        592,
+        111
+      ],
+      "source_file": "frame_00000000_000000.000s.png",
+      "frame_index": 0,
+      "timestamp_seconds": 0.0,
+      "sources": [
+        {
+          "source_image_index": 0,
+          "source_index": 3,
+          "source_file": "frame_00000000_000000.000s.png",
+          "frame_index": 0,
+          "timestamp_seconds": 0.0,
+          "position": [
+            0,
+            462,
+            592,
+            111
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "[图片]",
+      "msg_type": "image",
+      "position": [
+        0,
+        489,
+        592,
+        84
+      ],
+      "source_file": "frame_00000000_000000.000s.png",
+      "frame_index": 0,
+      "timestamp_seconds": 0.0,
+      "sources": [
+        {
+          "source_image_index": 0,
+          "source_index": 4,
+          "source_file": "frame_00000000_000000.000s.png",
+          "frame_index": 0,
+          "timestamp_seconds": 0.0,
+          "position": [
+            0,
+            489,
+            592,
+            84
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "未识别",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "Personal",
+      "msg_type": "text",
+      "position": [
+        0,
+        604,
+        592,
+        68
+      ],
+      "source_file": "frame_00000000_000000.000s.png",
+      "frame_index": 0,
+      "timestamp_seconds": 0.0,
+      "sources": [
+        {
+          "source_image_index": 0,
+          "source_index": 5,
+          "source_file": "frame_00000000_000000.000s.png",
+          "frame_index": 0,
+          "timestamp_seconds": 0.0,
+          "position": [
+            0,
+            604,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "(ip)",
+      "msg_type": "text",
+      "position": [
+        0,
+        739,
+        592,
+        33
+      ],
+      "source_file": "frame_00000000_000000.000s.png",
+      "frame_index": 0,
+      "timestamp_seconds": 0.0,
+      "sources": [
+        {
+          "source_image_index": 0,
+          "source_index": 6,
+          "source_file": "frame_00000000_000000.000s.png",
+          "frame_index": 0,
+          "timestamp_seconds": 0.0,
+          "position": [
+            0,
+            739,
+            592,
+            33
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "未识别",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "No HomeSetUp",
+      "msg_type": "text",
+      "position": [
+        0,
+        827,
+        592,
+        97
+      ],
+      "source_file": "frame_00000000_000000.000s.png",
+      "frame_index": 0,
+      "timestamp_seconds": 0.0,
+      "sources": [
+        {
+          "source_image_index": 0,
+          "source_index": 7,
+          "source_file": "frame_00000000_000000.000s.png",
+          "frame_index": 0,
+          "timestamp_seconds": 0.0,
+          "position": [
+            0,
+            827,
+            592,
+            97
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "o",
+      "msg_type": "text",
+      "position": [
+        0,
+        827,
+        592,
+        97
+      ],
+      "source_file": "frame_00000000_000000.000s.png",
+      "frame_index": 0,
+      "timestamp_seconds": 0.0,
+      "sources": [
+        {
+          "source_image_index": 0,
+          "source_index": 8,
+          "source_file": "frame_00000000_000000.000s.png",
+          "frame_index": 0,
+          "timestamp_seconds": 0.0,
+          "position": [
+            0,
+            827,
+            592,
+            97
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "弄好跟你说",
+      "msg_type": "text",
+      "position": [
+        0,
+        125,
+        592,
+        68
+      ],
+      "source_file": "frame_00000047_000004.700s.png",
+      "frame_index": 47,
+      "timestamp_seconds": 4.7,
+      "sources": [
+        {
+          "source_image_index": 1,
+          "source_index": 0,
+          "source_file": "frame_00000047_000004.700s.png",
+          "frame_index": 47,
+          "timestamp_seconds": 4.7,
+          "position": [
+            0,
+            125,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "那公告就改成，首都师范大学新生，已在网站交费的，请扫描以下微信二维码，告知姓名学号，我们会把费用退回",
+      "msg_type": "text",
+      "position": [
+        0,
+        206,
+        592,
+        163
+      ],
+      "source_file": "frame_00000047_000004.700s.png",
+      "frame_index": 47,
+      "timestamp_seconds": 4.7,
+      "sources": [
+        {
+          "source_image_index": 1,
+          "source_index": 1,
+          "source_file": "frame_00000047_000004.700s.png",
+          "frame_index": 47,
+          "timestamp_seconds": 4.7,
+          "position": [
+            0,
+            206,
+            592,
+            163
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "嗡嗡嗡：帮我在首页加个公告吧，首都师范大学新生，请在新生页正常交费提交照片，.",
+      "msg_type": "text",
+      "position": [
+        0,
+        378,
+        592,
+        58
+      ],
+      "source_file": "frame_00000047_000004.700s.png",
+      "frame_index": 47,
+      "timestamp_seconds": 4.7,
+      "sources": [
+        {
+          "source_image_index": 1,
+          "source_index": 2,
+          "source_file": "frame_00000047_000004.700s.png",
+          "frame_index": 47,
+          "timestamp_seconds": 4.7,
+          "position": [
+            0,
+            378,
+            592,
+            58
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "好",
+      "msg_type": "text",
+      "position": [
+        0,
+        457,
+        592,
+        66
+      ],
+      "source_file": "frame_00000047_000004.700s.png",
+      "frame_index": 47,
+      "timestamp_seconds": 4.7,
+      "sources": [
+        {
+          "source_image_index": 1,
+          "source_index": 3,
+          "source_file": "frame_00000047_000004.700s.png",
+          "frame_index": 47,
+          "timestamp_seconds": 4.7,
+          "position": [
+            0,
+            457,
+            592,
+            66
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-09-28 15:44",
+      "time_status": "RECOGNIZED",
+      "content": "新生里的首都师范大学普高研究生都关了只有首师大嘛",
+      "msg_type": "text",
+      "position": [
+        0,
+        677,
+        592,
+        100
+      ],
+      "source_file": "frame_00000047_000004.700s.png",
+      "frame_index": 47,
+      "timestamp_seconds": 4.7,
+      "sources": [
+        {
+          "source_image_index": 1,
+          "source_index": 4,
+          "source_file": "frame_00000047_000004.700s.png",
+          "frame_index": 47,
+          "timestamp_seconds": 4.7,
+          "position": [
+            0,
+            677,
+            592,
+            100
+          ],
+          "original_timestamp": "2025-09-28 15:44:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Sep28,202515:44",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2025-09-28 15:44",
+      "time_status": "RECOGNIZED",
+      "content": "对，只有首师大，因为他们新生统交钱，我给忘了，有的网站交费了",
+      "msg_type": "text",
+      "position": [
+        0,
+        790,
+        592,
+        99
+      ],
+      "source_file": "frame_00000047_000004.700s.png",
+      "frame_index": 47,
+      "timestamp_seconds": 4.7,
+      "sources": [
+        {
+          "source_image_index": 1,
+          "source_index": 5,
+          "source_file": "frame_00000047_000004.700s.png",
+          "frame_index": 47,
+          "timestamp_seconds": 4.7,
+          "position": [
+            0,
+            790,
+            592,
+            99
+          ],
+          "original_timestamp": "2025-09-28 15:44:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Sep28,202515:44",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2025-09-28 15:44",
+      "time_status": "RECOGNIZED",
+      "content": "只是新生，毕业生不关",
+      "msg_type": "text",
+      "position": [
+        0,
+        902,
+        592,
+        67
+      ],
+      "source_file": "frame_00000047_000004.700s.png",
+      "frame_index": 47,
+      "timestamp_seconds": 4.7,
+      "sources": [
+        {
+          "source_image_index": 1,
+          "source_index": 6,
+          "source_file": "frame_00000047_000004.700s.png",
+          "frame_index": 47,
+          "timestamp_seconds": 4.7,
+          "position": [
+            0,
+            902,
+            592,
+            67
+          ],
+          "original_timestamp": "2025-09-28 15:44:00"
+        },
+        {
+          "source_image_index": 2,
+          "source_index": 0,
+          "source_file": "frame_00000053_000005.300s.png",
+          "frame_index": 53,
+          "timestamp_seconds": 5.3,
+          "position": [
+            0,
+            140,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Sep28,202515:44",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-09-28 15:44",
+      "time_status": "RECOGNIZED",
+      "content": "嗯，OK",
+      "msg_type": "text",
+      "position": [
+        0,
+        981,
+        592,
+        68
+      ],
+      "source_file": "frame_00000047_000004.700s.png",
+      "frame_index": 47,
+      "timestamp_seconds": 4.7,
+      "sources": [
+        {
+          "source_image_index": 1,
+          "source_index": 7,
+          "source_file": "frame_00000047_000004.700s.png",
+          "frame_index": 47,
+          "timestamp_seconds": 4.7,
+          "position": [
+            0,
+            981,
+            592,
+            68
+          ],
+          "original_timestamp": "2025-09-28 15:44:00"
+        },
+        {
+          "source_image_index": 2,
+          "source_index": 1,
+          "source_file": "frame_00000053_000005.300s.png",
+          "frame_index": 53,
+          "timestamp_seconds": 5.3,
+          "position": [
+            0,
+            221,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Sep28,202515:44",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-09-28 20:35",
+      "time_status": "RECOGNIZED",
+      "content": "[视频 0:04]",
+      "msg_type": "video",
+      "position": [
+        0,
+        361,
+        592,
+        50
+      ],
+      "source_file": "frame_00000053_000005.300s.png",
+      "frame_index": 53,
+      "timestamp_seconds": 5.3,
+      "sources": [
+        {
+          "source_image_index": 2,
+          "source_index": 2,
+          "source_file": "frame_00000053_000005.300s.png",
+          "frame_index": 53,
+          "timestamp_seconds": 5.3,
+          "position": [
+            0,
+            361,
+            592,
+            50
+          ],
+          "original_timestamp": "2025-09-28 20:35:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Sep28,202520:35",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "0:04",
+      "msg_type": "text",
+      "position": [
+        0,
+        138,
+        592,
+        36
+      ],
+      "source_file": "frame_00000058_000005.800s.png",
+      "frame_index": 58,
+      "timestamp_seconds": 5.8,
+      "sources": [
+        {
+          "source_image_index": 3,
+          "source_index": 0,
+          "source_file": "frame_00000058_000005.800s.png",
+          "frame_index": 58,
+          "timestamp_seconds": 5.8,
+          "position": [
+            0,
+            138,
+            592,
+            36
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-09-29 10:30",
+      "time_status": "RECOGNIZED",
+      "content": "退款可以直接操作退",
+      "msg_type": "text",
+      "position": [
+        0,
+        743,
+        592,
+        66
+      ],
+      "source_file": "frame_00000053_000005.300s.png",
+      "frame_index": 53,
+      "timestamp_seconds": 5.3,
+      "sources": [
+        {
+          "source_image_index": 2,
+          "source_index": 3,
+          "source_file": "frame_00000053_000005.300s.png",
+          "frame_index": 53,
+          "timestamp_seconds": 5.3,
+          "position": [
+            0,
+            743,
+            592,
+            66
+          ],
+          "original_timestamp": "2025-09-29 10:30:00"
+        },
+        {
+          "source_image_index": 3,
+          "source_index": 1,
+          "source_file": "frame_00000058_000005.800s.png",
+          "frame_index": 58,
+          "timestamp_seconds": 5.8,
+          "position": [
+            0,
+            249,
+            592,
+            66
+          ],
+          "original_timestamp": "2025-09-29 10:30:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Sep29,202510:30",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-09-29 10:30",
+      "time_status": "RECOGNIZED",
+      "content": "有个开关，可以查出来",
+      "msg_type": "text",
+      "position": [
+        0,
+        823,
+        592,
+        66
+      ],
+      "source_file": "frame_00000053_000005.300s.png",
+      "frame_index": 53,
+      "timestamp_seconds": 5.3,
+      "sources": [
+        {
+          "source_image_index": 2,
+          "source_index": 4,
+          "source_file": "frame_00000053_000005.300s.png",
+          "frame_index": 53,
+          "timestamp_seconds": 5.3,
+          "position": [
+            0,
+            823,
+            592,
+            66
+          ],
+          "original_timestamp": "2025-09-29 10:30:00"
+        },
+        {
+          "source_image_index": 3,
+          "source_index": 2,
+          "source_file": "frame_00000058_000005.800s.png",
+          "frame_index": 58,
+          "timestamp_seconds": 5.8,
+          "position": [
+            0,
+            329,
+            592,
+            67
+          ],
+          "original_timestamp": "2025-09-29 10:30:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Sep29,202510:30",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2025-09-29 11:19",
+      "time_status": "RECOGNIZED",
+      "content": "现在只有三个人需要退费，过了十-看一下，没有什么问题，再给他们退吧",
+      "msg_type": "text",
+      "position": [
+        0,
+        963,
+        592,
+        132
+      ],
+      "source_file": "frame_00000053_000005.300s.png",
+      "frame_index": 53,
+      "timestamp_seconds": 5.3,
+      "sources": [
+        {
+          "source_image_index": 2,
+          "source_index": 5,
+          "source_file": "frame_00000053_000005.300s.png",
+          "frame_index": 53,
+          "timestamp_seconds": 5.3,
+          "position": [
+            0,
+            963,
+            592,
+            132
+          ],
+          "original_timestamp": "2025-09-29 11:19:00"
+        },
+        {
+          "source_image_index": 3,
+          "source_index": 3,
+          "source_file": "frame_00000058_000005.800s.png",
+          "frame_index": 58,
+          "timestamp_seconds": 5.8,
+          "position": [
+            0,
+            470,
+            592,
+            131
+          ],
+          "original_timestamp": "2025-09-29 11:19:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Sep29,202511:19",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-09-29 11:19",
+      "time_status": "RECOGNIZED",
+      "content": "嗯好",
+      "msg_type": "text",
+      "position": [
+        0,
+        1107,
+        592,
+        50
+      ],
+      "source_file": "frame_00000053_000005.300s.png",
+      "frame_index": 53,
+      "timestamp_seconds": 5.3,
+      "sources": [
+        {
+          "source_image_index": 2,
+          "source_index": 6,
+          "source_file": "frame_00000053_000005.300s.png",
+          "frame_index": 53,
+          "timestamp_seconds": 5.3,
+          "position": [
+            0,
+            1107,
+            592,
+            50
+          ],
+          "original_timestamp": "2025-09-29 11:19:00"
+        },
+        {
+          "source_image_index": 3,
+          "source_index": 4,
+          "source_file": "frame_00000058_000005.800s.png",
+          "frame_index": 58,
+          "timestamp_seconds": 5.8,
+          "position": [
+            0,
+            613,
+            592,
+            68
+          ],
+          "original_timestamp": "2025-09-29 11:19:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Sep29,202511:19",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-10-22 10:42",
+      "time_status": "RECOGNIZED",
+      "content": "我找人看新生的这可能，有个bug，看。",
+      "msg_type": "text",
+      "position": [
+        0,
+        755,
+        592,
+        98
+      ],
+      "source_file": "frame_00000058_000005.800s.png",
+      "frame_index": 58,
+      "timestamp_seconds": 5.8,
+      "sources": [
+        {
+          "source_image_index": 3,
+          "source_index": 5,
+          "source_file": "frame_00000058_000005.800s.png",
+          "frame_index": 58,
+          "timestamp_seconds": 5.8,
+          "position": [
+            0,
+            755,
+            592,
+            98
+          ],
+          "original_timestamp": "2025-10-22 10:42:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Oct22,202510:42",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2025-10-22 14:56",
+      "time_status": "RECOGNIZED",
+      "content": "好",
+      "msg_type": "text",
+      "position": [
+        0,
+        928,
+        592,
+        67
+      ],
+      "source_file": "frame_00000058_000005.800s.png",
+      "frame_index": 58,
+      "timestamp_seconds": 5.8,
+      "sources": [
+        {
+          "source_image_index": 3,
+          "source_index": 6,
+          "source_file": "frame_00000058_000005.800s.png",
+          "frame_index": 58,
+          "timestamp_seconds": 5.8,
+          "position": [
+            0,
+            928,
+            592,
+            67
+          ],
+          "original_timestamp": "2025-10-22 14:56:00"
+        },
+        {
+          "source_image_index": 4,
+          "source_index": 0,
+          "source_file": "frame_00000068_000006.800s.png",
+          "frame_index": 68,
+          "timestamp_seconds": 6.8,
+          "position": [
+            0,
+            178,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Oct22,202514:56",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2025-10-22 14:56",
+      "time_status": "RECOGNIZED",
+      "content": "变天，我又发烧呢，你帮忙安排一下吧",
+      "msg_type": "text",
+      "position": [
+        0,
+        1008,
+        592,
+        99
+      ],
+      "source_file": "frame_00000058_000005.800s.png",
+      "frame_index": 58,
+      "timestamp_seconds": 5.8,
+      "sources": [
+        {
+          "source_image_index": 3,
+          "source_index": 7,
+          "source_file": "frame_00000058_000005.800s.png",
+          "frame_index": 58,
+          "timestamp_seconds": 5.8,
+          "position": [
+            0,
+            1008,
+            592,
+            99
+          ],
+          "original_timestamp": "2025-10-22 14:56:00"
+        },
+        {
+          "source_image_index": 4,
+          "source_index": 1,
+          "source_file": "frame_00000068_000006.800s.png",
+          "frame_index": 68,
+          "timestamp_seconds": 6.8,
+          "position": [
+            0,
+            258,
+            592,
+            100
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Oct22,202514:56",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-10-22 14:56",
+      "time_status": "RECOGNIZED",
+      "content": "你注音身体啊咽",
+      "msg_type": "text",
+      "position": [
+        0,
+        1119,
+        592,
+        38
+      ],
+      "source_file": "frame_00000058_000005.800s.png",
+      "frame_index": 58,
+      "timestamp_seconds": 5.8,
+      "sources": [
+        {
+          "source_image_index": 3,
+          "source_index": 8,
+          "source_file": "frame_00000058_000005.800s.png",
+          "frame_index": 58,
+          "timestamp_seconds": 5.8,
+          "position": [
+            0,
+            1119,
+            592,
+            38
+          ],
+          "original_timestamp": "2025-10-22 14:56:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Oct22,202514:56",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "嗯，你注意身体啊",
+      "msg_type": "text",
+      "position": [
+        0,
+        370,
+        592,
+        67
+      ],
+      "source_file": "frame_00000068_000006.800s.png",
+      "frame_index": 68,
+      "timestamp_seconds": 6.8,
+      "sources": [
+        {
+          "source_image_index": 4,
+          "source_index": 2,
+          "source_file": "frame_00000068_000006.800s.png",
+          "frame_index": 68,
+          "timestamp_seconds": 6.8,
+          "position": [
+            0,
+            370,
+            592,
+            67
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-11-09 20:38",
+      "time_status": "RECOGNIZED",
+      "content": "服务器到期了",
+      "msg_type": "text",
+      "position": [
+        0,
+        831,
+        592,
+        67
+      ],
+      "source_file": "frame_00000068_000006.800s.png",
+      "frame_index": 68,
+      "timestamp_seconds": 6.8,
+      "sources": [
+        {
+          "source_image_index": 4,
+          "source_index": 3,
+          "source_file": "frame_00000068_000006.800s.png",
+          "frame_index": 68,
+          "timestamp_seconds": 6.8,
+          "position": [
+            0,
+            831,
+            592,
+            67
+          ],
+          "original_timestamp": "2025-11-09 20:38:00"
+        },
+        {
+          "source_image_index": 5,
+          "source_index": 0,
+          "source_file": "frame_00000070_000007.000s.png",
+          "frame_index": 70,
+          "timestamp_seconds": 7.0,
+          "position": [
+            0,
+            365,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "NoV9,202520:38",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "Oct22202514:56",
+      "timestamp": "2025-11-09 20:38",
+      "time_status": "RECOGNIZED",
+      "content": "明天来得及不",
+      "msg_type": "text",
+      "position": [
+        0,
+        911,
+        592,
+        68
+      ],
+      "source_file": "frame_00000068_000006.800s.png",
+      "frame_index": 68,
+      "timestamp_seconds": 6.8,
+      "sources": [
+        {
+          "source_image_index": 4,
+          "source_index": 4,
+          "source_file": "frame_00000068_000006.800s.png",
+          "frame_index": 68,
+          "timestamp_seconds": 6.8,
+          "position": [
+            0,
+            911,
+            592,
+            68
+          ],
+          "original_timestamp": "2025-11-09 20:38:00"
+        },
+        {
+          "source_image_index": 5,
+          "source_index": 1,
+          "source_file": "frame_00000070_000007.000s.png",
+          "frame_index": 70,
+          "timestamp_seconds": 7.0,
+          "position": [
+            0,
+            446,
+            592,
+            69
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "NoV9,202520:38",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-11-09 20:38",
+      "time_status": "RECOGNIZED",
+      "content": "来得及",
+      "msg_type": "text",
+      "position": [
+        0,
+        991,
+        592,
+        68
+      ],
+      "source_file": "frame_00000068_000006.800s.png",
+      "frame_index": 68,
+      "timestamp_seconds": 6.8,
+      "sources": [
+        {
+          "source_image_index": 4,
+          "source_index": 5,
+          "source_file": "frame_00000068_000006.800s.png",
+          "frame_index": 68,
+          "timestamp_seconds": 6.8,
+          "position": [
+            0,
+            991,
+            592,
+            68
+          ],
+          "original_timestamp": "2025-11-09 20:38:00"
+        },
+        {
+          "source_image_index": 5,
+          "source_index": 2,
+          "source_file": "frame_00000070_000007.000s.png",
+          "frame_index": 70,
+          "timestamp_seconds": 7.0,
+          "position": [
+            0,
+            525,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "NoV9,202520:38",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "出",
+      "msg_type": "text",
+      "position": [
+        0,
+        606,
+        592,
+        67
+      ],
+      "source_file": "frame_00000070_000007.000s.png",
+      "frame_index": 70,
+      "timestamp_seconds": 7.0,
+      "sources": [
+        {
+          "source_image_index": 5,
+          "source_index": 3,
+          "source_file": "frame_00000070_000007.000s.png",
+          "frame_index": 70,
+          "timestamp_seconds": 7.0,
+          "position": [
+            0,
+            606,
+            592,
+            67
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-11-09 20:39",
+      "time_status": "RECOGNIZED",
+      "content": "我双11看看有券没有",
+      "msg_type": "text",
+      "position": [
+        0,
+        747,
+        592,
+        67
+      ],
+      "source_file": "frame_00000070_000007.000s.png",
+      "frame_index": 70,
+      "timestamp_seconds": 7.0,
+      "sources": [
+        {
+          "source_image_index": 5,
+          "source_index": 4,
+          "source_file": "frame_00000070_000007.000s.png",
+          "frame_index": 70,
+          "timestamp_seconds": 7.0,
+          "position": [
+            0,
+            747,
+            592,
+            67
+          ],
+          "original_timestamp": "2025-11-09 20:39:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov9,202520:39",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-11-09 20:39",
+      "time_status": "RECOGNIZED",
+      "content": "问问有优惠嘛",
+      "msg_type": "text",
+      "position": [
+        0,
+        827,
+        592,
+        68
+      ],
+      "source_file": "frame_00000070_000007.000s.png",
+      "frame_index": 70,
+      "timestamp_seconds": 7.0,
+      "sources": [
+        {
+          "source_image_index": 5,
+          "source_index": 5,
+          "source_file": "frame_00000070_000007.000s.png",
+          "frame_index": 70,
+          "timestamp_seconds": 7.0,
+          "position": [
+            0,
+            827,
+            592,
+            68
+          ],
+          "original_timestamp": "2025-11-09 20:39:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov9,202520:39",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2025-11-09 20:39",
+      "time_status": "RECOGNIZED",
+      "content": "Nov10.202519:46",
+      "msg_type": "text",
+      "position": [
+        0,
+        922,
+        592,
+        28
+      ],
+      "source_file": "frame_00000070_000007.000s.png",
+      "frame_index": 70,
+      "timestamp_seconds": 7.0,
+      "sources": [
+        {
+          "source_image_index": 5,
+          "source_index": 6,
+          "source_file": "frame_00000070_000007.000s.png",
+          "frame_index": 70,
+          "timestamp_seconds": 7.0,
+          "position": [
+            0,
+            922,
+            592,
+            28
+          ],
+          "original_timestamp": "2025-11-09 20:39:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov9,202520:39",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-11-09 20:39",
+      "time_status": "RECOGNIZED",
+      "content": "嗡总，阿里云充值",
+      "msg_type": "text",
+      "position": [
+        0,
+        967,
+        592,
+        68
+      ],
+      "source_file": "frame_00000070_000007.000s.png",
+      "frame_index": 70,
+      "timestamp_seconds": 7.0,
+      "sources": [
+        {
+          "source_image_index": 5,
+          "source_index": 7,
+          "source_file": "frame_00000070_000007.000s.png",
+          "frame_index": 70,
+          "timestamp_seconds": 7.0,
+          "position": [
+            0,
+            967,
+            592,
+            68
+          ],
+          "original_timestamp": "2025-11-09 20:39:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov9,202520:39",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-11-10 19:46",
+      "time_status": "RECOGNIZED",
+      "content": "3660两台，",
+      "msg_type": "text",
+      "position": [
+        0,
+        1047,
+        592,
+        68
+      ],
+      "source_file": "frame_00000070_000007.000s.png",
+      "frame_index": 70,
+      "timestamp_seconds": 7.0,
+      "sources": [
+        {
+          "source_image_index": 5,
+          "source_index": 8,
+          "source_file": "frame_00000070_000007.000s.png",
+          "frame_index": 70,
+          "timestamp_seconds": 7.0,
+          "position": [
+            0,
+            1047,
+            592,
+            68
+          ],
+          "original_timestamp": "2025-11-09 20:39:00"
+        },
+        {
+          "source_image_index": 6,
+          "source_index": 1,
+          "source_file": "frame_00000079_000007.900s.png",
+          "frame_index": 79,
+          "timestamp_seconds": 7.9,
+          "position": [
+            0,
+            257,
+            592,
+            67
+          ],
+          "original_timestamp": "2025-11-10 19:46:00"
+        }
+      ],
+      "conflicting_timestamps": [
+        "2025-11-09 20:39:00",
+        "2025-11-10 19:46:00"
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov10,202519:46",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-11-10 19:46",
+      "time_status": "RECOGNIZED",
+      "content": "阿里云充值嗡总，",
+      "msg_type": "text",
+      "position": [
+        0,
+        177,
+        592,
+        66
+      ],
+      "source_file": "frame_00000079_000007.900s.png",
+      "frame_index": 79,
+      "timestamp_seconds": 7.9,
+      "sources": [
+        {
+          "source_image_index": 6,
+          "source_index": 0,
+          "source_file": "frame_00000079_000007.900s.png",
+          "frame_index": 79,
+          "timestamp_seconds": 7.9,
+          "position": [
+            0,
+            177,
+            592,
+            66
+          ],
+          "original_timestamp": "2025-11-10 19:46:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov10,202519:46",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-11-10 19:46",
+      "time_status": "RECOGNIZED",
+      "content": "让人查，没7230，上次那个bug，我给了200。查出来，",
+      "msg_type": "text",
+      "position": [
+        0,
+        337,
+        592,
+        100
+      ],
+      "source_file": "frame_00000079_000007.900s.png",
+      "frame_index": 79,
+      "timestamp_seconds": 7.9,
+      "sources": [
+        {
+          "source_image_index": 6,
+          "source_index": 2,
+          "source_file": "frame_00000079_000007.900s.png",
+          "frame_index": 79,
+          "timestamp_seconds": 7.9,
+          "position": [
+            0,
+            337,
+            592,
+            100
+          ],
+          "original_timestamp": "2025-11-10 19:46:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov10,202519:46",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2025-11-10 19:56",
+      "time_status": "RECOGNIZED",
+      "content": "所以，一共多少",
+      "msg_type": "text",
+      "position": [
+        0,
+        510,
+        592,
+        67
+      ],
+      "source_file": "frame_00000079_000007.900s.png",
+      "frame_index": 79,
+      "timestamp_seconds": 7.9,
+      "sources": [
+        {
+          "source_image_index": 6,
+          "source_index": 3,
+          "source_file": "frame_00000079_000007.900s.png",
+          "frame_index": 79,
+          "timestamp_seconds": 7.9,
+          "position": [
+            0,
+            510,
+            592,
+            67
+          ],
+          "original_timestamp": "2025-11-10 19:56:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov10,202519:56",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-11-10 19:56",
+      "time_status": "RECOGNIZED",
+      "content": "7520",
+      "msg_type": "text",
+      "position": [
+        0,
+        591,
+        592,
+        66
+      ],
+      "source_file": "frame_00000079_000007.900s.png",
+      "frame_index": 79,
+      "timestamp_seconds": 7.9,
+      "sources": [
+        {
+          "source_image_index": 6,
+          "source_index": 4,
+          "source_file": "frame_00000079_000007.900s.png",
+          "frame_index": 79,
+          "timestamp_seconds": 7.9,
+          "position": [
+            0,
+            591,
+            592,
+            66
+          ],
+          "original_timestamp": "2025-11-10 19:56:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov10,202519:56",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2025-11-10 19:56",
+      "time_status": "RECOGNIZED",
+      "content": "[转账 CNY 7520.00 (Accepted / Transfer)]",
+      "msg_type": "transfer",
+      "position": [
+        0,
+        669,
+        592,
+        132
+      ],
+      "source_file": "frame_00000079_000007.900s.png",
+      "frame_index": 79,
+      "timestamp_seconds": 7.9,
+      "sources": [
+        {
+          "source_image_index": 6,
+          "source_index": 5,
+          "source_file": "frame_00000079_000007.900s.png",
+          "frame_index": 79,
+          "timestamp_seconds": 7.9,
+          "position": [
+            0,
+            669,
+            592,
+            132
+          ],
+          "original_timestamp": "2025-11-10 19:56:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov10,202519:56",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-11-10 19:56",
+      "time_status": "RECOGNIZED",
+      "content": "感谢老板",
+      "msg_type": "text",
+      "position": [
+        0,
+        813,
+        592,
+        68
+      ],
+      "source_file": "frame_00000079_000007.900s.png",
+      "frame_index": 79,
+      "timestamp_seconds": 7.9,
+      "sources": [
+        {
+          "source_image_index": 6,
+          "source_index": 6,
+          "source_file": "frame_00000079_000007.900s.png",
+          "frame_index": 79,
+          "timestamp_seconds": 7.9,
+          "position": [
+            0,
+            813,
+            592,
+            68
+          ],
+          "original_timestamp": "2025-11-10 19:56:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov10,202519:56",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-11-10 19:56",
+      "time_status": "RECOGNIZED",
+      "content": "[转账 CNY 7520.00 (Accepted / Transfer)]",
+      "msg_type": "transfer",
+      "position": [
+        0,
+        893,
+        592,
+        130
+      ],
+      "source_file": "frame_00000079_000007.900s.png",
+      "frame_index": 79,
+      "timestamp_seconds": 7.9,
+      "sources": [
+        {
+          "source_image_index": 6,
+          "source_index": 7,
+          "source_file": "frame_00000079_000007.900s.png",
+          "frame_index": 79,
+          "timestamp_seconds": 7.9,
+          "position": [
+            0,
+            893,
+            592,
+            130
+          ],
+          "original_timestamp": "2025-11-10 19:56:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov10,202519:56",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2025-11-10 20:02",
+      "time_status": "RECOGNIZED",
+      "content": "辛苦虎哥",
+      "msg_type": "text",
+      "position": [
+        0,
+        1097,
+        592,
+        60
+      ],
+      "source_file": "frame_00000079_000007.900s.png",
+      "frame_index": 79,
+      "timestamp_seconds": 7.9,
+      "sources": [
+        {
+          "source_image_index": 6,
+          "source_index": 8,
+          "source_file": "frame_00000079_000007.900s.png",
+          "frame_index": 79,
+          "timestamp_seconds": 7.9,
+          "position": [
+            0,
+            1097,
+            592,
+            60
+          ],
+          "original_timestamp": "2025-11-10 20:02:00"
+        },
+        {
+          "source_image_index": 7,
+          "source_index": 0,
+          "source_file": "frame_00000085_000008.500s.png",
+          "frame_index": 85,
+          "timestamp_seconds": 8.5,
+          "position": [
+            0,
+            142,
+            592,
+            67
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov10,202520:02",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2025-11-10 20:10",
+      "time_status": "RECOGNIZED",
+      "content": "客气客气",
+      "msg_type": "text",
+      "position": [
+        0,
+        283,
+        592,
+        66
+      ],
+      "source_file": "frame_00000085_000008.500s.png",
+      "frame_index": 85,
+      "timestamp_seconds": 8.5,
+      "sources": [
+        {
+          "source_image_index": 7,
+          "source_index": 1,
+          "source_file": "frame_00000085_000008.500s.png",
+          "frame_index": 85,
+          "timestamp_seconds": 8.5,
+          "position": [
+            0,
+            283,
+            592,
+            66
+          ],
+          "original_timestamp": "2025-11-10 20:10:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "Nov10,202520:10",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-09-28 16:04",
+      "time_status": "RECOGNIZED",
+      "content": "[图片]",
+      "msg_type": "image",
+      "position": [
+        0,
+        424,
+        592,
+        232
+      ],
+      "source_file": "frame_00000085_000008.500s.png",
+      "frame_index": 85,
+      "timestamp_seconds": 8.5,
+      "sources": [
+        {
+          "source_image_index": 7,
+          "source_index": 2,
+          "source_file": "frame_00000085_000008.500s.png",
+          "frame_index": 85,
+          "timestamp_seconds": 8.5,
+          "position": [
+            0,
+            424,
+            592,
+            232
+          ],
+          "original_timestamp": "2026-09-28 16:04:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "9/2816:04",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2026-09-28 16:04",
+      "time_status": "RECOGNIZED",
+      "content": "又满了？",
+      "msg_type": "text",
+      "position": [
+        0,
+        669,
+        592,
+        67
+      ],
+      "source_file": "frame_00000085_000008.500s.png",
+      "frame_index": 85,
+      "timestamp_seconds": 8.5,
+      "sources": [
+        {
+          "source_image_index": 7,
+          "source_index": 3,
+          "source_file": "frame_00000085_000008.500s.png",
+          "frame_index": 85,
+          "timestamp_seconds": 8.5,
+          "position": [
+            0,
+            669,
+            592,
+            67
+          ],
+          "original_timestamp": "2026-09-28 16:04:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "9/2816:04",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-09-28 16:04",
+      "time_status": "RECOGNIZED",
+      "content": "嗡总，硬盘彻底满了，你看是再删一些文件还是扩一下",
+      "msg_type": "text",
+      "position": [
+        0,
+        749,
+        592,
+        100
+      ],
+      "source_file": "frame_00000085_000008.500s.png",
+      "frame_index": 85,
+      "timestamp_seconds": 8.5,
+      "sources": [
+        {
+          "source_image_index": 7,
+          "source_index": 4,
+          "source_file": "frame_00000085_000008.500s.png",
+          "frame_index": 85,
+          "timestamp_seconds": 8.5,
+          "position": [
+            0,
+            749,
+            592,
+            100
+          ],
+          "original_timestamp": "2026-09-28 16:04:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "9/2816:04",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-09-28 16:04",
+      "time_status": "RECOGNIZED",
+      "content": "我看登陆的人不是很多",
+      "msg_type": "text",
+      "position": [
+        0,
+        861,
+        592,
+        68
+      ],
+      "source_file": "frame_00000085_000008.500s.png",
+      "frame_index": 85,
+      "timestamp_seconds": 8.5,
+      "sources": [
+        {
+          "source_image_index": 7,
+          "source_index": 5,
+          "source_file": "frame_00000085_000008.500s.png",
+          "frame_index": 85,
+          "timestamp_seconds": 8.5,
+          "position": [
+            0,
+            861,
+            592,
+            68
+          ],
+          "original_timestamp": "2026-09-28 16:04:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "9/2816:04",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2026-09-28 16:04",
+      "time_status": "RECOGNIZED",
+      "content": "删吧，满一年的都能删",
+      "msg_type": "text",
+      "position": [
+        0,
+        941,
+        592,
+        67
+      ],
+      "source_file": "frame_00000085_000008.500s.png",
+      "frame_index": 85,
+      "timestamp_seconds": 8.5,
+      "sources": [
+        {
+          "source_image_index": 7,
+          "source_index": 6,
+          "source_file": "frame_00000085_000008.500s.png",
+          "frame_index": 85,
+          "timestamp_seconds": 8.5,
+          "position": [
+            0,
+            941,
+            592,
+            67
+          ],
+          "original_timestamp": "2026-09-28 16:04:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "9/2816:04",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-09-28 16:04",
+      "time_status": "RECOGNIZED",
+      "content": "我清理一下。行，",
+      "msg_type": "text",
+      "position": [
+        0,
+        1021,
+        592,
+        68
+      ],
+      "source_file": "frame_00000085_000008.500s.png",
+      "frame_index": 85,
+      "timestamp_seconds": 8.5,
+      "sources": [
+        {
+          "source_image_index": 7,
+          "source_index": 7,
+          "source_file": "frame_00000085_000008.500s.png",
+          "frame_index": 85,
+          "timestamp_seconds": 8.5,
+          "position": [
+            0,
+            1021,
+            592,
+            68
+          ],
+          "original_timestamp": "2026-09-28 16:04:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "9/2816:04",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2026-09-28 16:04",
+      "time_status": "RECOGNIZED",
+      "content": "老扩也没钱了",
+      "msg_type": "text",
+      "position": [
+        0,
+        1102,
+        592,
+        55
+      ],
+      "source_file": "frame_00000085_000008.500s.png",
+      "frame_index": 85,
+      "timestamp_seconds": 8.5,
+      "sources": [
+        {
+          "source_image_index": 7,
+          "source_index": 8,
+          "source_file": "frame_00000085_000008.500s.png",
+          "frame_index": 85,
+          "timestamp_seconds": 8.5,
+          "position": [
+            0,
+            1102,
+            592,
+            55
+          ],
+          "original_timestamp": "2026-09-28 16:04:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "9/2816:04",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "辛苦，最近有机会来北京没，哈哈哈",
+      "msg_type": "text",
+      "position": [
+        0,
+        142,
+        592,
+        67
+      ],
+      "source_file": "frame_00000096_000009.600s.png",
+      "frame_index": 96,
+      "timestamp_seconds": 9.6,
+      "sources": [
+        {
+          "source_image_index": 8,
+          "source_index": 0,
+          "source_file": "frame_00000096_000009.600s.png",
+          "frame_index": 96,
+          "timestamp_seconds": 9.6,
+          "position": [
+            0,
+            142,
+            592,
+            67
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "哈哈哈没啊",
+      "msg_type": "text",
+      "position": [
+        0,
+        221,
+        592,
+        68
+      ],
+      "source_file": "frame_00000096_000009.600s.png",
+      "frame_index": 96,
+      "timestamp_seconds": 9.6,
+      "sources": [
+        {
+          "source_image_index": 8,
+          "source_index": 1,
+          "source_file": "frame_00000096_000009.600s.png",
+          "frame_index": 96,
+          "timestamp_seconds": 9.6,
+          "position": [
+            0,
+            221,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "有娃去哪都不行",
+      "msg_type": "text",
+      "position": [
+        0,
+        301,
+        592,
+        68
+      ],
+      "source_file": "frame_00000096_000009.600s.png",
+      "frame_index": 96,
+      "timestamp_seconds": 9.6,
+      "sources": [
+        {
+          "source_image_index": 8,
+          "source_index": 2,
+          "source_file": "frame_00000096_000009.600s.png",
+          "frame_index": 96,
+          "timestamp_seconds": 9.6,
+          "position": [
+            0,
+            301,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "天天过敏",
+      "msg_type": "text",
+      "position": [
+        0,
+        382,
+        592,
+        67
+      ],
+      "source_file": "frame_00000096_000009.600s.png",
+      "frame_index": 96,
+      "timestamp_seconds": 9.6,
+      "sources": [
+        {
+          "source_image_index": 8,
+          "source_index": 3,
+          "source_file": "frame_00000096_000009.600s.png",
+          "frame_index": 96,
+          "timestamp_seconds": 9.6,
+          "position": [
+            0,
+            382,
+            592,
+            67
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "你娃咋样我看长的贼棒",
+      "msg_type": "text",
+      "position": [
+        0,
+        463,
+        592,
+        66
+      ],
+      "source_file": "frame_00000096_000009.600s.png",
+      "frame_index": 96,
+      "timestamp_seconds": 9.6,
+      "sources": [
+        {
+          "source_image_index": 8,
+          "source_index": 4,
+          "source_file": "frame_00000096_000009.600s.png",
+          "frame_index": 96,
+          "timestamp_seconds": 9.6,
+          "position": [
+            0,
+            463,
+            592,
+            66
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "你都被牵绊住了？想不到呀",
+      "msg_type": "text",
+      "position": [
+        0,
+        543,
+        592,
+        67
+      ],
+      "source_file": "frame_00000096_000009.600s.png",
+      "frame_index": 96,
+      "timestamp_seconds": 9.6,
+      "sources": [
+        {
+          "source_image_index": 8,
+          "source_index": 5,
+          "source_file": "frame_00000096_000009.600s.png",
+          "frame_index": 96,
+          "timestamp_seconds": 9.6,
+          "position": [
+            0,
+            543,
+            592,
+            67
+          ],
+          "original_timestamp": "未找到上下文时间"
+        },
+        {
+          "source_image_index": 9,
+          "source_index": 0,
+          "source_file": "frame_00000101_000010.100s.png",
+          "frame_index": 101,
+          "timestamp_seconds": 10.1,
+          "position": [
+            0,
+            159,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "还行吧，反正吃奶，还没到过敏的时候",
+      "msg_type": "text",
+      "position": [
+        0,
+        623,
+        592,
+        100
+      ],
+      "source_file": "frame_00000096_000009.600s.png",
+      "frame_index": 96,
+      "timestamp_seconds": 9.6,
+      "sources": [
+        {
+          "source_image_index": 8,
+          "source_index": 6,
+          "source_file": "frame_00000096_000009.600s.png",
+          "frame_index": 96,
+          "timestamp_seconds": 9.6,
+          "position": [
+            0,
+            623,
+            592,
+            100
+          ],
+          "original_timestamp": "未找到上下文时间"
+        },
+        {
+          "source_image_index": 9,
+          "source_index": 1,
+          "source_file": "frame_00000101_000010.100s.png",
+          "frame_index": 101,
+          "timestamp_seconds": 10.1,
+          "position": [
+            0,
+            240,
+            592,
+            99
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "吃个牛奶鸡蛋都过敏",
+      "msg_type": "text",
+      "position": [
+        0,
+        735,
+        592,
+        68
+      ],
+      "source_file": "frame_00000096_000009.600s.png",
+      "frame_index": 96,
+      "timestamp_seconds": 9.6,
+      "sources": [
+        {
+          "source_image_index": 8,
+          "source_index": 7,
+          "source_file": "frame_00000096_000009.600s.png",
+          "frame_index": 96,
+          "timestamp_seconds": 9.6,
+          "position": [
+            0,
+            735,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        },
+        {
+          "source_image_index": 9,
+          "source_index": 2,
+          "source_file": "frame_00000101_000010.100s.png",
+          "frame_index": 101,
+          "timestamp_seconds": 10.1,
+          "position": [
+            0,
+            351,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "那就行",
+      "msg_type": "text",
+      "position": [
+        0,
+        815,
+        592,
+        68
+      ],
+      "source_file": "frame_00000096_000009.600s.png",
+      "frame_index": 96,
+      "timestamp_seconds": 9.6,
+      "sources": [
+        {
+          "source_image_index": 8,
+          "source_index": 8,
+          "source_file": "frame_00000096_000009.600s.png",
+          "frame_index": 96,
+          "timestamp_seconds": 9.6,
+          "position": [
+            0,
+            815,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        },
+        {
+          "source_image_index": 9,
+          "source_index": 3,
+          "source_file": "frame_00000101_000010.100s.png",
+          "frame_index": 101,
+          "timestamp_seconds": 10.1,
+          "position": [
+            0,
+            431,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "看来滑雪也没戏了",
+      "msg_type": "text",
+      "position": [
+        0,
+        895,
+        592,
+        69
+      ],
+      "source_file": "frame_00000096_000009.600s.png",
+      "frame_index": 96,
+      "timestamp_seconds": 9.6,
+      "sources": [
+        {
+          "source_image_index": 8,
+          "source_index": 9,
+          "source_file": "frame_00000096_000009.600s.png",
+          "frame_index": 96,
+          "timestamp_seconds": 9.6,
+          "position": [
+            0,
+            895,
+            592,
+            69
+          ],
+          "original_timestamp": "未找到上下文时间"
+        },
+        {
+          "source_image_index": 9,
+          "source_index": 4,
+          "source_file": "frame_00000101_000010.100s.png",
+          "frame_index": 101,
+          "timestamp_seconds": 10.1,
+          "position": [
+            0,
+            512,
+            592,
+            67
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "哈哈哈",
+      "msg_type": "text",
+      "position": [
+        0,
+        975,
+        592,
+        68
+      ],
+      "source_file": "frame_00000096_000009.600s.png",
+      "frame_index": 96,
+      "timestamp_seconds": 9.6,
+      "sources": [
+        {
+          "source_image_index": 8,
+          "source_index": 10,
+          "source_file": "frame_00000096_000009.600s.png",
+          "frame_index": 96,
+          "timestamp_seconds": 9.6,
+          "position": [
+            0,
+            975,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        },
+        {
+          "source_image_index": 9,
+          "source_index": 5,
+          "source_file": "frame_00000101_000010.100s.png",
+          "frame_index": 101,
+          "timestamp_seconds": 10.1,
+          "position": [
+            0,
+            593,
+            592,
+            66
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "没招",
+      "msg_type": "text",
+      "position": [
+        0,
+        1055,
+        592,
+        68
+      ],
+      "source_file": "frame_00000096_000009.600s.png",
+      "frame_index": 96,
+      "timestamp_seconds": 9.6,
+      "sources": [
+        {
+          "source_image_index": 8,
+          "source_index": 11,
+          "source_file": "frame_00000096_000009.600s.png",
+          "frame_index": 96,
+          "timestamp_seconds": 9.6,
+          "position": [
+            0,
+            1055,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        },
+        {
+          "source_image_index": 9,
+          "source_index": 6,
+          "source_file": "frame_00000101_000010.100s.png",
+          "frame_index": 101,
+          "timestamp_seconds": 10.1,
+          "position": [
+            0,
+            673,
+            592,
+            66
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "还是以前日子舒服哎，",
+      "msg_type": "text",
+      "position": [
+        0,
+        753,
+        592,
+        67
+      ],
+      "source_file": "frame_00000101_000010.100s.png",
+      "frame_index": 101,
+      "timestamp_seconds": 10.1,
+      "sources": [
+        {
+          "source_image_index": 9,
+          "source_index": 7,
+          "source_file": "frame_00000101_000010.100s.png",
+          "frame_index": 101,
+          "timestamp_seconds": 10.1,
+          "position": [
+            0,
+            753,
+            592,
+            67
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "是吧",
+      "msg_type": "text",
+      "position": [
+        0,
+        833,
+        592,
+        66
+      ],
+      "source_file": "frame_00000101_000010.100s.png",
+      "frame_index": 101,
+      "timestamp_seconds": 10.1,
+      "sources": [
+        {
+          "source_image_index": 9,
+          "source_index": 8,
+          "source_file": "frame_00000101_000010.100s.png",
+          "frame_index": 101,
+          "timestamp_seconds": 10.1,
+          "position": [
+            0,
+            833,
+            592,
+            66
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "我也觉得是",
+      "msg_type": "text",
+      "position": [
+        0,
+        913,
+        592,
+        68
+      ],
+      "source_file": "frame_00000101_000010.100s.png",
+      "frame_index": 101,
+      "timestamp_seconds": 10.1,
+      "sources": [
+        {
+          "source_image_index": 9,
+          "source_index": 9,
+          "source_file": "frame_00000101_000010.100s.png",
+          "frame_index": 101,
+          "timestamp_seconds": 10.1,
+          "position": [
+            0,
+            913,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "能吃鸡蛋就好很多",
+      "msg_type": "text",
+      "position": [
+        0,
+        993,
+        592,
+        68
+      ],
+      "source_file": "frame_00000101_000010.100s.png",
+      "frame_index": 101,
+      "timestamp_seconds": 10.1,
+      "sources": [
+        {
+          "source_image_index": 9,
+          "source_index": 10,
+          "source_file": "frame_00000101_000010.100s.png",
+          "frame_index": 101,
+          "timestamp_seconds": 10.1,
+          "position": [
+            0,
+            993,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "那还不如开发个做毕业论文的呢，呵呵",
+      "msg_type": "text",
+      "position": [
+        0,
+        418,
+        592,
+        99
+      ],
+      "source_file": "frame_00000140_000014.000s.png",
+      "frame_index": 140,
+      "timestamp_seconds": 14.0,
+      "sources": [
+        {
+          "source_image_index": 10,
+          "source_index": 0,
+          "source_file": "frame_00000140_000014.000s.png",
+          "frame_index": 140,
+          "timestamp_seconds": 14.0,
+          "position": [
+            0,
+            418,
+            592,
+            99
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "进去踩缝纫机走",
+      "msg_type": "text",
+      "position": [
+        0,
+        529,
+        592,
+        68
+      ],
+      "source_file": "frame_00000140_000014.000s.png",
+      "frame_index": 140,
+      "timestamp_seconds": 14.0,
+      "sources": [
+        {
+          "source_image_index": 10,
+          "source_index": 1,
+          "source_file": "frame_00000140_000014.000s.png",
+          "frame_index": 140,
+          "timestamp_seconds": 14.0,
+          "position": [
+            0,
+            529,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "反正你也只是统计整理",
+      "msg_type": "text",
+      "position": [
+        0,
+        610,
+        592,
+        68
+      ],
+      "source_file": "frame_00000140_000014.000s.png",
+      "frame_index": 140,
+      "timestamp_seconds": 14.0,
+      "sources": [
+        {
+          "source_image_index": 10,
+          "source_index": 2,
+          "source_file": "frame_00000140_000014.000s.png",
+          "frame_index": 140,
+          "timestamp_seconds": 14.0,
+          "position": [
+            0,
+            610,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:01",
+      "time_status": "RECOGNIZED",
+      "content": "你看看你们高校有什么需求搞一搞嘛",
+      "msg_type": "text",
+      "position": [
+        0,
+        751,
+        592,
+        100
+      ],
+      "source_file": "frame_00000140_000014.000s.png",
+      "frame_index": 140,
+      "timestamp_seconds": 14.0,
+      "sources": [
+        {
+          "source_image_index": 10,
+          "source_index": 3,
+          "source_file": "frame_00000140_000014.000s.png",
+          "frame_index": 140,
+          "timestamp_seconds": 14.0,
+          "position": [
+            0,
+            751,
+            592,
+            100
+          ],
+          "original_timestamp": "2026-10-09 10:01:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:01",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2026-10-09 10:01",
+      "time_status": "RECOGNIZED",
+      "content": "GroupChatHistory范鎏：[Photo]范鎏：[Photo]范鎏：[Photo]...Chat History",
+      "msg_type": "text",
+      "position": [
+        0,
+        863,
+        592,
+        184
+      ],
+      "source_file": "frame_00000140_000014.000s.png",
+      "frame_index": 140,
+      "timestamp_seconds": 14.0,
+      "sources": [
+        {
+          "source_image_index": 10,
+          "source_index": 4,
+          "source_file": "frame_00000140_000014.000s.png",
+          "frame_index": 140,
+          "timestamp_seconds": 14.0,
+          "position": [
+            0,
+            863,
+            592,
+            184
+          ],
+          "original_timestamp": "2026-10-09 10:01:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:01",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:01",
+      "time_status": "RECOGNIZED",
+      "content": "我看他们都搞这种",
+      "msg_type": "text",
+      "position": [
+        0,
+        1057,
+        592,
+        70
+      ],
+      "source_file": "frame_00000140_000014.000s.png",
+      "frame_index": 140,
+      "timestamp_seconds": 14.0,
+      "sources": [
+        {
+          "source_image_index": 10,
+          "source_index": 5,
+          "source_file": "frame_00000140_000014.000s.png",
+          "frame_index": 140,
+          "timestamp_seconds": 14.0,
+          "position": [
+            0,
+            1057,
+            592,
+            70
+          ],
+          "original_timestamp": "2026-10-09 10:01:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:01",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "可是这些表格法院网站都有下载，就是省了我一部去法院网站查询的工作",
+      "msg_type": "text",
+      "position": [
+        0,
+        155,
+        592,
+        106
+      ],
+      "source_file": "frame_00018510_000018.800s.png",
+      "frame_index": 18510,
+      "timestamp_seconds": 18.8,
+      "sources": [
+        {
+          "source_image_index": 14,
+          "source_index": 0,
+          "source_file": "frame_00018510_000018.800s.png",
+          "frame_index": 18510,
+          "timestamp_seconds": 18.8,
+          "position": [
+            0,
+            155,
+            592,
+            106
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "之后可以卖给法院做第三方接口",
+      "msg_type": "text",
+      "position": [
+        0,
+        267,
+        592,
+        68
+      ],
+      "source_file": "frame_00018510_000018.800s.png",
+      "frame_index": 18510,
+      "timestamp_seconds": 18.8,
+      "sources": [
+        {
+          "source_image_index": 14,
+          "source_index": 1,
+          "source_file": "frame_00018510_000018.800s.png",
+          "frame_index": 18510,
+          "timestamp_seconds": 18.8,
+          "position": [
+            0,
+            267,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "普通人那懂这个",
+      "msg_type": "text",
+      "position": [
+        0,
+        347,
+        592,
+        68
+      ],
+      "source_file": "frame_00018510_000018.800s.png",
+      "frame_index": 18510,
+      "timestamp_seconds": 18.8,
+      "sources": [
+        {
+          "source_image_index": 14,
+          "source_index": 2,
+          "source_file": "frame_00018510_000018.800s.png",
+          "frame_index": 18510,
+          "timestamp_seconds": 18.8,
+          "position": [
+            0,
+            347,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "后面你做大了才能被国家收购",
+      "msg_type": "text",
+      "position": [
+        0,
+        427,
+        592,
+        68
+      ],
+      "source_file": "frame_00018510_000018.800s.png",
+      "frame_index": 18510,
+      "timestamp_seconds": 18.8,
+      "sources": [
+        {
+          "source_image_index": 14,
+          "source_index": 3,
+          "source_file": "frame_00018510_000018.800s.png",
+          "frame_index": 18510,
+          "timestamp_seconds": 18.8,
+          "position": [
+            0,
+            427,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "或者卖了",
+      "msg_type": "text",
+      "position": [
+        0,
+        507,
+        592,
+        68
+      ],
+      "source_file": "frame_00018510_000018.800s.png",
+      "frame_index": 18510,
+      "timestamp_seconds": 18.8,
+      "sources": [
+        {
+          "source_image_index": 14,
+          "source_index": 4,
+          "source_file": "frame_00018510_000018.800s.png",
+          "frame_index": 18510,
+          "timestamp_seconds": 18.8,
+          "position": [
+            0,
+            507,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "那倒是",
+      "msg_type": "text",
+      "position": [
+        0,
+        587,
+        592,
+        74
+      ],
+      "source_file": "frame_00018510_000018.800s.png",
+      "frame_index": 18510,
+      "timestamp_seconds": 18.8,
+      "sources": [
+        {
+          "source_image_index": 14,
+          "source_index": 5,
+          "source_file": "frame_00018510_000018.800s.png",
+          "frame_index": 18510,
+          "timestamp_seconds": 18.8,
+          "position": [
+            0,
+            587,
+            592,
+            74
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "目前第一步就是系统做起来慢慢找人来验证",
+      "msg_type": "text",
+      "position": [
+        0,
+        667,
+        592,
+        100
+      ],
+      "source_file": "frame_00018510_000018.800s.png",
+      "frame_index": 18510,
+      "timestamp_seconds": 18.8,
+      "sources": [
+        {
+          "source_image_index": 14,
+          "source_index": 6,
+          "source_file": "frame_00018510_000018.800s.png",
+          "frame_index": 18510,
+          "timestamp_seconds": 18.8,
+          "position": [
+            0,
+            667,
+            592,
+            100
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "然后弄好了推广",
+      "msg_type": "text",
+      "position": [
+        0,
+        781,
+        592,
+        68
+      ],
+      "source_file": "frame_00018510_000018.800s.png",
+      "frame_index": 18510,
+      "timestamp_seconds": 18.8,
+      "sources": [
+        {
+          "source_image_index": 14,
+          "source_index": 7,
+          "source_file": "frame_00018510_000018.800s.png",
+          "frame_index": 18510,
+          "timestamp_seconds": 18.8,
+          "position": [
+            0,
+            781,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:35",
+      "time_status": "RECOGNIZED",
+      "content": "做大了等法院国家",
+      "msg_type": "text",
+      "position": [
+        0,
+        921,
+        592,
+        68
+      ],
+      "source_file": "frame_00018510_000018.800s.png",
+      "frame_index": 18510,
+      "timestamp_seconds": 18.8,
+      "sources": [
+        {
+          "source_image_index": 14,
+          "source_index": 8,
+          "source_file": "frame_00018510_000018.800s.png",
+          "frame_index": 18510,
+          "timestamp_seconds": 18.8,
+          "position": [
+            0,
+            921,
+            592,
+            68
+          ],
+          "original_timestamp": "2026-10-09 10:35:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:35",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:35",
+      "time_status": "RECOGNIZED",
+      "content": "作为科技项目拿到钱",
+      "msg_type": "text",
+      "position": [
+        0,
+        1001,
+        592,
+        68
+      ],
+      "source_file": "frame_00018510_000018.800s.png",
+      "frame_index": 18510,
+      "timestamp_seconds": 18.8,
+      "sources": [
+        {
+          "source_image_index": 14,
+          "source_index": 9,
+          "source_file": "frame_00018510_000018.800s.png",
+          "frame_index": 18510,
+          "timestamp_seconds": 18.8,
+          "position": [
+            0,
+            1001,
+            592,
+            68
+          ],
+          "original_timestamp": "2026-10-09 10:35:00"
+        },
+        {
+          "source_image_index": 15,
+          "source_index": 0,
+          "source_file": "frame_00019011_000019.333s.png",
+          "frame_index": 19011,
+          "timestamp_seconds": 19.333,
+          "position": [
+            0,
+            137,
+            592,
+            66
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:35",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:35",
+      "time_status": "RECOGNIZED",
+      "content": "这个过程就是每一个案例去收费",
+      "msg_type": "text",
+      "position": [
+        0,
+        1081,
+        592,
+        68
+      ],
+      "source_file": "frame_00018510_000018.800s.png",
+      "frame_index": 18510,
+      "timestamp_seconds": 18.8,
+      "sources": [
+        {
+          "source_image_index": 14,
+          "source_index": 10,
+          "source_file": "frame_00018510_000018.800s.png",
+          "frame_index": 18510,
+          "timestamp_seconds": 18.8,
+          "position": [
+            0,
+            1081,
+            592,
+            68
+          ],
+          "original_timestamp": "2026-10-09 10:35:00"
+        },
+        {
+          "source_image_index": 15,
+          "source_index": 1,
+          "source_file": "frame_00019011_000019.333s.png",
+          "frame_index": 19011,
+          "timestamp_seconds": 19.333,
+          "position": [
+            0,
+            217,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:35",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "全解锁99",
+      "msg_type": "text",
+      "position": [
+        0,
+        297,
+        592,
+        68
+      ],
+      "source_file": "frame_00019011_000019.333s.png",
+      "frame_index": 19011,
+      "timestamp_seconds": 19.333,
+      "sources": [
+        {
+          "source_image_index": 15,
+          "source_index": 2,
+          "source_file": "frame_00019011_000019.333s.png",
+          "frame_index": 19011,
+          "timestamp_seconds": 19.333,
+          "position": [
+            0,
+            297,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:36",
+      "time_status": "RECOGNIZED",
+      "content": "成本也能覆盖",
+      "msg_type": "text",
+      "position": [
+        0,
+        437,
+        592,
+        68
+      ],
+      "source_file": "frame_00019011_000019.333s.png",
+      "frame_index": 19011,
+      "timestamp_seconds": 19.333,
+      "sources": [
+        {
+          "source_image_index": 15,
+          "source_index": 3,
+          "source_file": "frame_00019011_000019.333s.png",
+          "frame_index": 19011,
+          "timestamp_seconds": 19.333,
+          "position": [
+            0,
+            437,
+            592,
+            68
+          ],
+          "original_timestamp": "2026-10-09 10:36:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:36",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2026-10-09 10:36",
+      "time_status": "RECOGNIZED",
+      "content": "真推广好了，资本就来了",
+      "msg_type": "text",
+      "position": [
+        0,
+        518,
+        592,
+        68
+      ],
+      "source_file": "frame_00019011_000019.333s.png",
+      "frame_index": 19011,
+      "timestamp_seconds": 19.333,
+      "sources": [
+        {
+          "source_image_index": 15,
+          "source_index": 4,
+          "source_file": "frame_00019011_000019.333s.png",
+          "frame_index": 19011,
+          "timestamp_seconds": 19.333,
+          "position": [
+            0,
+            518,
+            592,
+            68
+          ],
+          "original_timestamp": "2026-10-09 10:36:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:36",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "等成熟了。",
+      "msg_type": "text",
+      "position": [
+        0,
+        138,
+        592,
+        38
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 0,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            138,
+            592,
+            38
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "做第三方就行",
+      "msg_type": "text",
+      "position": [
+        0,
+        139,
+        592,
+        37
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 1,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            139,
+            592,
+            37
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "就是你发一张截图我就能生成网上法院的材料清单让你按个提交",
+      "msg_type": "text",
+      "position": [
+        0,
+        203,
+        592,
+        98
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 2,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            203,
+            592,
+            98
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "整理好之后提交就行",
+      "msg_type": "text",
+      "position": [
+        0,
+        315,
+        592,
+        68
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 3,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            315,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "不用费事",
+      "msg_type": "text",
+      "position": [
+        0,
+        395,
+        592,
+        68
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 4,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            395,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "我知道大概意思",
+      "msg_type": "text",
+      "position": [
+        0,
+        476,
+        592,
+        67
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 5,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            476,
+            592,
+            67
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "可是这些表格法院网站都有下载，就是省了我一部去法院网站查询的工作",
+      "msg_type": "text",
+      "position": [
+        0,
+        556,
+        592,
+        100
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 6,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            556,
+            592,
+            100
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "之后可以卖给法院做第三方接口",
+      "msg_type": "text",
+      "position": [
+        0,
+        667,
+        592,
+        68
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 7,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            667,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "普通人那懂这个",
+      "msg_type": "text",
+      "position": [
+        0,
+        747,
+        592,
+        68
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 8,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            747,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "后面你做大了才能被国家收购",
+      "msg_type": "text",
+      "position": [
+        0,
+        827,
+        592,
+        68
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 9,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            827,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "或者卖了",
+      "msg_type": "text",
+      "position": [
+        0,
+        907,
+        592,
+        68
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 10,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            907,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "那倒是",
+      "msg_type": "text",
+      "position": [
+        0,
+        988,
+        592,
+        68
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 11,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            988,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "目前第一步就是系统做起来慢慢找人来验证",
+      "msg_type": "text",
+      "position": [
+        0,
+        1069,
+        592,
+        88
+      ],
+      "source_file": "frame_00000185_000018.500s.png",
+      "frame_index": 185,
+      "timestamp_seconds": 18.5,
+      "sources": [
+        {
+          "source_image_index": 11,
+          "source_index": 12,
+          "source_file": "frame_00000185_000018.500s.png",
+          "frame_index": 185,
+          "timestamp_seconds": 18.5,
+          "position": [
+            0,
+            1069,
+            592,
+            88
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:36",
+      "time_status": "RECOGNIZED",
+      "content": "核心技术在我这ai再发展就是电的问题",
+      "msg_type": "text",
+      "position": [
+        0,
+        598,
+        592,
+        97
+      ],
+      "source_file": "frame_00019011_000019.333s.png",
+      "frame_index": 19011,
+      "timestamp_seconds": 19.333,
+      "sources": [
+        {
+          "source_image_index": 15,
+          "source_index": 5,
+          "source_file": "frame_00019011_000019.333s.png",
+          "frame_index": 19011,
+          "timestamp_seconds": 19.333,
+          "position": [
+            0,
+            598,
+            592,
+            97
+          ],
+          "original_timestamp": "2026-10-09 10:36:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:36",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:36",
+      "time_status": "RECOGNIZED",
+      "content": "能卖就卖了",
+      "msg_type": "text",
+      "position": [
+        0,
+        707,
+        592,
+        68
+      ],
+      "source_file": "frame_00019011_000019.333s.png",
+      "frame_index": 19011,
+      "timestamp_seconds": 19.333,
+      "sources": [
+        {
+          "source_image_index": 15,
+          "source_index": 6,
+          "source_file": "frame_00019011_000019.333s.png",
+          "frame_index": 19011,
+          "timestamp_seconds": 19.333,
+          "position": [
+            0,
+            707,
+            592,
+            68
+          ],
+          "original_timestamp": "2026-10-09 10:36:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:36",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "邮件一台，比较早",
+      "msg_type": "text",
+      "position": [
+        0,
+        163,
+        592,
+        66
+      ],
+      "source_file": "frame_00010120_000010.733s.png",
+      "frame_index": 10120,
+      "timestamp_seconds": 10.733,
+      "sources": [
+        {
+          "source_image_index": 13,
+          "source_index": 0,
+          "source_file": "frame_00010120_000010.733s.png",
+          "frame_index": 10120,
+          "timestamp_seconds": 10.733,
+          "position": [
+            0,
+            163,
+            592,
+            66
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "双11两台，",
+      "msg_type": "text",
+      "position": [
+        0,
+        243,
+        592,
+        66
+      ],
+      "source_file": "frame_00010120_000010.733s.png",
+      "frame_index": 10120,
+      "timestamp_seconds": 10.733,
+      "sources": [
+        {
+          "source_image_index": 13,
+          "source_index": 1,
+          "source_file": "frame_00010120_000010.733s.png",
+          "frame_index": 10120,
+          "timestamp_seconds": 10.733,
+          "position": [
+            0,
+            243,
+            592,
+            66
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "今年我看邮件用的少",
+      "msg_type": "text",
+      "position": [
+        0,
+        323,
+        592,
+        68
+      ],
+      "source_file": "frame_00010120_000010.733s.png",
+      "frame_index": 10120,
+      "timestamp_seconds": 10.733,
+      "sources": [
+        {
+          "source_image_index": 13,
+          "source_index": 2,
+          "source_file": "frame_00010120_000010.733s.png",
+          "frame_index": 10120,
+          "timestamp_seconds": 10.733,
+          "position": [
+            0,
+            323,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "共3200?",
+      "msg_type": "text",
+      "position": [
+        0,
+        403,
+        592,
+        67
+      ],
+      "source_file": "frame_00010120_000010.733s.png",
+      "frame_index": 10120,
+      "timestamp_seconds": 10.733,
+      "sources": [
+        {
+          "source_image_index": 13,
+          "source_index": 3,
+          "source_file": "frame_00010120_000010.733s.png",
+          "frame_index": 10120,
+          "timestamp_seconds": 10.733,
+          "position": [
+            0,
+            403,
+            592,
+            67
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "少双11，我看看能做一个切换，2000",
+      "msg_type": "text",
+      "position": [
+        0,
+        483,
+        592,
+        100
+      ],
+      "source_file": "frame_00010120_000010.733s.png",
+      "frame_index": 10120,
+      "timestamp_seconds": 10.733,
+      "sources": [
+        {
+          "source_image_index": 13,
+          "source_index": 4,
+          "source_file": "frame_00010120_000010.733s.png",
+          "frame_index": 10120,
+          "timestamp_seconds": 10.733,
+          "position": [
+            0,
+            483,
+            592,
+            100
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "邮件是亚马逊的",
+      "msg_type": "text",
+      "position": [
+        0,
+        595,
+        592,
+        68
+      ],
+      "source_file": "frame_00010120_000010.733s.png",
+      "frame_index": 10120,
+      "timestamp_seconds": 10.733,
+      "sources": [
+        {
+          "source_image_index": 13,
+          "source_index": 5,
+          "source_file": "frame_00010120_000010.733s.png",
+          "frame_index": 10120,
+          "timestamp_seconds": 10.733,
+          "position": [
+            0,
+            595,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "刚看账单是3200",
+      "msg_type": "text",
+      "position": [
+        0,
+        675,
+        592,
+        68
+      ],
+      "source_file": "frame_00010120_000010.733s.png",
+      "frame_index": 10120,
+      "timestamp_seconds": 10.733,
+      "sources": [
+        {
+          "source_image_index": 13,
+          "source_index": 6,
+          "source_file": "frame_00010120_000010.733s.png",
+          "frame_index": 10120,
+          "timestamp_seconds": 10.733,
+          "position": [
+            0,
+            675,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "嗯，现在经济不景气呀，没那么急吧，下周来得及吧",
+      "msg_type": "text",
+      "position": [
+        0,
+        755,
+        592,
+        100
+      ],
+      "source_file": "frame_00010120_000010.733s.png",
+      "frame_index": 10120,
+      "timestamp_seconds": 10.733,
+      "sources": [
+        {
+          "source_image_index": 13,
+          "source_index": 7,
+          "source_file": "frame_00010120_000010.733s.png",
+          "frame_index": 10120,
+          "timestamp_seconds": 10.733,
+          "position": [
+            0,
+            755,
+            592,
+            100
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "还有两台是阿里云的",
+      "msg_type": "text",
+      "position": [
+        0,
+        867,
+        592,
+        68
+      ],
+      "source_file": "frame_00010120_000010.733s.png",
+      "frame_index": 10120,
+      "timestamp_seconds": 10.733,
+      "sources": [
+        {
+          "source_image_index": 13,
+          "source_index": 8,
+          "source_file": "frame_00010120_000010.733s.png",
+          "frame_index": 10120,
+          "timestamp_seconds": 10.733,
+          "position": [
+            0,
+            867,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "亚马逊的14号",
+      "msg_type": "text",
+      "position": [
+        0,
+        947,
+        592,
+        68
+      ],
+      "source_file": "frame_00010120_000010.733s.png",
+      "frame_index": 10120,
+      "timestamp_seconds": 10.733,
+      "sources": [
+        {
+          "source_image_index": 13,
+          "source_index": 9,
+          "source_file": "frame_00010120_000010.733s.png",
+          "frame_index": 10120,
+          "timestamp_seconds": 10.733,
+          "position": [
+            0,
+            947,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "来得及",
+      "msg_type": "text",
+      "position": [
+        0,
+        1027,
+        592,
+        70
+      ],
+      "source_file": "frame_00010120_000010.733s.png",
+      "frame_index": 10120,
+      "timestamp_seconds": 10.733,
+      "sources": [
+        {
+          "source_image_index": 13,
+          "source_index": 10,
+          "source_file": "frame_00010120_000010.733s.png",
+          "frame_index": 10120,
+          "timestamp_seconds": 10.733,
+          "position": [
+            0,
+            1027,
+            592,
+            70
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "最近你生意怎么样厢",
+      "msg_type": "text",
+      "position": [
+        0,
+        1109,
+        592,
+        48
+      ],
+      "source_file": "frame_00010120_000010.733s.png",
+      "frame_index": 10120,
+      "timestamp_seconds": 10.733,
+      "sources": [
+        {
+          "source_image_index": 13,
+          "source_index": 11,
+          "source_file": "frame_00010120_000010.733s.png",
+          "frame_index": 10120,
+          "timestamp_seconds": 10.733,
+          "position": [
+            0,
+            1109,
+            592,
+            48
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:36",
+      "time_status": "RECOGNIZED",
+      "content": "不必想太多",
+      "msg_type": "text",
+      "position": [
+        0,
+        787,
+        592,
+        68
+      ],
+      "source_file": "frame_00019011_000019.333s.png",
+      "frame_index": 19011,
+      "timestamp_seconds": 19.333,
+      "sources": [
+        {
+          "source_image_index": 15,
+          "source_index": 7,
+          "source_file": "frame_00019011_000019.333s.png",
+          "frame_index": 19011,
+          "timestamp_seconds": 19.333,
+          "position": [
+            0,
+            787,
+            592,
+            68
+          ],
+          "original_timestamp": "2026-10-09 10:36:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:36",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:36",
+      "time_status": "RECOGNIZED",
+      "content": "年3000用户就足够",
+      "msg_type": "text",
+      "position": [
+        0,
+        867,
+        592,
+        68
+      ],
+      "source_file": "frame_00019011_000019.333s.png",
+      "frame_index": 19011,
+      "timestamp_seconds": 19.333,
+      "sources": [
+        {
+          "source_image_index": 15,
+          "source_index": 8,
+          "source_file": "frame_00019011_000019.333s.png",
+          "frame_index": 19011,
+          "timestamp_seconds": 19.333,
+          "position": [
+            0,
+            867,
+            592,
+            68
+          ],
+          "original_timestamp": "2026-10-09 10:36:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:36",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2026-10-09 10:36",
+      "time_status": "RECOGNIZED",
+      "content": "可是你这个核心技术对资本不算核心呀，只要找到好项目，人家团队开发能力比个人强太多了，我们不就是，没法和新华社比开发",
+      "msg_type": "text",
+      "position": [
+        0,
+        948,
+        592,
+        156
+      ],
+      "source_file": "frame_00019011_000019.333s.png",
+      "frame_index": 19011,
+      "timestamp_seconds": 19.333,
+      "sources": [
+        {
+          "source_image_index": 15,
+          "source_index": 9,
+          "source_file": "frame_00019011_000019.333s.png",
+          "frame_index": 19011,
+          "timestamp_seconds": 19.333,
+          "position": [
+            0,
+            948,
+            592,
+            156
+          ],
+          "original_timestamp": "2026-10-09 10:36:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:36",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:36",
+      "time_status": "RECOGNIZED",
+      "content": "不会我看了商业壁丝",
+      "msg_type": "text",
+      "position": [
+        0,
+        1115,
+        592,
+        42
+      ],
+      "source_file": "frame_00019011_000019.333s.png",
+      "frame_index": 19011,
+      "timestamp_seconds": 19.333,
+      "sources": [
+        {
+          "source_image_index": 15,
+          "source_index": 10,
+          "source_file": "frame_00019011_000019.333s.png",
+          "frame_index": 19011,
+          "timestamp_seconds": 19.333,
+          "position": [
+            0,
+            1115,
+            592,
+            42
+          ],
+          "original_timestamp": "2026-10-09 10:36:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:36",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "能卖就卖了",
+      "msg_type": "text",
+      "position": [
+        0,
+        122,
+        592,
+        38
+      ],
+      "source_file": "frame_00000200_000020.000s.png",
+      "frame_index": 200,
+      "timestamp_seconds": 20.0,
+      "sources": [
+        {
+          "source_image_index": 12,
+          "source_index": 0,
+          "source_file": "frame_00000200_000020.000s.png",
+          "frame_index": 200,
+          "timestamp_seconds": 20.0,
+          "position": [
+            0,
+            122,
+            592,
+            38
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "不必想太多",
+      "msg_type": "text",
+      "position": [
+        0,
+        187,
+        592,
+        67
+      ],
+      "source_file": "frame_00000200_000020.000s.png",
+      "frame_index": 200,
+      "timestamp_seconds": 20.0,
+      "sources": [
+        {
+          "source_image_index": 12,
+          "source_index": 1,
+          "source_file": "frame_00000200_000020.000s.png",
+          "frame_index": 200,
+          "timestamp_seconds": 20.0,
+          "position": [
+            0,
+            187,
+            592,
+            67
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "年3000用户就足够",
+      "msg_type": "text",
+      "position": [
+        0,
+        267,
+        592,
+        68
+      ],
+      "source_file": "frame_00000200_000020.000s.png",
+      "frame_index": 200,
+      "timestamp_seconds": 20.0,
+      "sources": [
+        {
+          "source_image_index": 12,
+          "source_index": 2,
+          "source_file": "frame_00000200_000020.000s.png",
+          "frame_index": 200,
+          "timestamp_seconds": 20.0,
+          "position": [
+            0,
+            267,
+            592,
+            68
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "可是你这个核心技术对资本不算核心呀，只要找到好项目，人家团队开发能力比个人强太多了，我们不就是，没法和新华社比开发",
+      "msg_type": "text",
+      "position": [
+        0,
+        347,
+        592,
+        155
+      ],
+      "source_file": "frame_00000200_000020.000s.png",
+      "frame_index": 200,
+      "timestamp_seconds": 20.0,
+      "sources": [
+        {
+          "source_image_index": 12,
+          "source_index": 3,
+          "source_file": "frame_00000200_000020.000s.png",
+          "frame_index": 200,
+          "timestamp_seconds": 20.0,
+          "position": [
+            0,
+            347,
+            592,
+            155
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "我",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "不会我看了商业壁垒",
+      "msg_type": "text",
+      "position": [
+        0,
+        515,
+        592,
+        66
+      ],
+      "source_file": "frame_00000200_000020.000s.png",
+      "frame_index": 200,
+      "timestamp_seconds": 20.0,
+      "sources": [
+        {
+          "source_image_index": 12,
+          "source_index": 4,
+          "source_file": "frame_00000200_000020.000s.png",
+          "frame_index": 200,
+          "timestamp_seconds": 20.0,
+          "position": [
+            0,
+            515,
+            592,
+            66
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": null,
+      "time_status": "UNKNOWN",
+      "content": "先做做看，做好了带带我，哈哈哈",
+      "msg_type": "text",
+      "position": [
+        0,
+        595,
+        592,
+        67
+      ],
+      "source_file": "frame_00000200_000020.000s.png",
+      "frame_index": 200,
+      "timestamp_seconds": 20.0,
+      "sources": [
+        {
+          "source_image_index": 12,
+          "source_index": 5,
+          "source_file": "frame_00000200_000020.000s.png",
+          "frame_index": 200,
+          "timestamp_seconds": 20.0,
+          "position": [
+            0,
+            595,
+            592,
+            67
+          ],
+          "original_timestamp": "未找到上下文时间"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": null,
+      "time_precision": "unknown",
+      "time_source": "unknown"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2026-10-09 10:41",
+      "time_status": "RECOGNIZED",
+      "content": "我几年前就开始琢磨人工智能在现实中的应用，一直想不出来太好的",
+      "msg_type": "text",
+      "position": [
+        0,
+        736,
+        592,
+        97
+      ],
+      "source_file": "frame_00000200_000020.000s.png",
+      "frame_index": 200,
+      "timestamp_seconds": 20.0,
+      "sources": [
+        {
+          "source_image_index": 12,
+          "source_index": 6,
+          "source_file": "frame_00000200_000020.000s.png",
+          "frame_index": 200,
+          "timestamp_seconds": 20.0,
+          "position": [
+            0,
+            736,
+            592,
+            97
+          ],
+          "original_timestamp": "2026-10-09 10:41:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:41",
+      "time_precision": "minute",
+      "time_source": "explicit"
+    },
+    {
+      "sender": "嗡嗡嗡",
+      "timestamp": "2026-10-09 10:41",
+      "time_status": "RECOGNIZED",
+      "content": "现在主要是找到需求，需求有了啥技术都只是钱的事，现在就是找不到精准需求",
+      "msg_type": "text",
+      "position": [
+        0,
+        845,
+        592,
+        126
+      ],
+      "source_file": "frame_00000200_000020.000s.png",
+      "frame_index": 200,
+      "timestamp_seconds": 20.0,
+      "sources": [
+        {
+          "source_image_index": 12,
+          "source_index": 7,
+          "source_file": "frame_00000200_000020.000s.png",
+          "frame_index": 200,
+          "timestamp_seconds": 20.0,
+          "position": [
+            0,
+            845,
+            592,
+            126
+          ],
+          "original_timestamp": "2026-10-09 10:41:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:41",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:41",
+      "time_status": "RECOGNIZED",
+      "content": "对啊",
+      "msg_type": "text",
+      "position": [
+        0,
+        983,
+        592,
+        68
+      ],
+      "source_file": "frame_00000200_000020.000s.png",
+      "frame_index": 200,
+      "timestamp_seconds": 20.0,
+      "sources": [
+        {
+          "source_image_index": 12,
+          "source_index": 8,
+          "source_file": "frame_00000200_000020.000s.png",
+          "frame_index": 200,
+          "timestamp_seconds": 20.0,
+          "position": [
+            0,
+            983,
+            592,
+            68
+          ],
+          "original_timestamp": "2026-10-09 10:41:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:41",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    },
+    {
+      "sender": "我",
+      "timestamp": "2026-10-09 10:41",
+      "time_status": "RECOGNIZED",
+      "content": "重要的是需求",
+      "msg_type": "text",
+      "position": [
+        0,
+        1063,
+        592,
+        68
+      ],
+      "source_file": "frame_00000200_000020.000s.png",
+      "frame_index": 200,
+      "timestamp_seconds": 20.0,
+      "sources": [
+        {
+          "source_image_index": 12,
+          "source_index": 9,
+          "source_file": "frame_00000200_000020.000s.png",
+          "frame_index": 200,
+          "timestamp_seconds": 20.0,
+          "position": [
+            0,
+            1063,
+            592,
+            68
+          ],
+          "original_timestamp": "2026-10-09 10:41:00"
+        }
+      ],
+      "timestamp_raw": null,
+      "time_anchor": "10/910:41",
+      "time_precision": "minute",
+      "time_source": "inherited"
+    }
+  ],
+  "observations": [
+    {
+      "source": {
+        "file_name": "frame_00000000_000000.000s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 0,
+        "timestamp_seconds": 0.0
+      },
+      "time_separators": [],
+      "messages": [
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "[图片]",
+          "position": [
+            0,
+            337,
+            592,
+            48
+          ],
+          "msg_type": "image",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "Not Playing",
+          "position": [
+            0,
+            337,
+            592,
+            48
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "[图片]",
+          "position": [
+            0,
+            489,
+            592,
+            84
+          ],
+          "msg_type": "image",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "[图片]",
+          "position": [
+            0,
+            462,
+            592,
+            111
+          ],
+          "msg_type": "image",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "[图片]",
+          "position": [
+            0,
+            489,
+            592,
+            84
+          ],
+          "msg_type": "image",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "未识别",
+          "timestamp": null,
+          "content": "Personal",
+          "position": [
+            0,
+            604,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "(ip)",
+          "position": [
+            0,
+            739,
+            592,
+            33
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "未识别",
+          "timestamp": null,
+          "content": "No HomeSetUp",
+          "position": [
+            0,
+            827,
+            592,
+            97
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "o",
+          "position": [
+            0,
+            827,
+            592,
+            97
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00000047_000004.700s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 47,
+        "timestamp_seconds": 4.7
+      },
+      "time_separators": [
+        {
+          "text": "Sep28,202515:44",
+          "position": [
+            207,
+            557,
+            178,
+            19
+          ]
+        },
+        {
+          "text": "Sep28,202520:35",
+          "position": [
+            205,
+            1083,
+            178,
+            18
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "弄好跟你说",
+          "position": [
+            0,
+            125,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "那公告就改成，首都师范大学新生，已在网站交费的，请扫描以下微信二维码，告知姓名学号，我们会把费用退回",
+          "position": [
+            0,
+            206,
+            592,
+            163
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "嗡嗡嗡：帮我在首页加个公告吧，首都师范大学新生，请在新生页正常交费提交照片，.",
+          "position": [
+            0,
+            378,
+            592,
+            58
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "好",
+          "position": [
+            0,
+            457,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-09-28 15:44",
+          "content": "新生里的首都师范大学普高研究生都关了只有首师大嘛",
+          "position": [
+            0,
+            677,
+            592,
+            100
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Sep28,202515:44",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2025-09-28 15:44",
+          "content": "对，只有首师大，因为他们新生统交钱，我给忘了，有的网站交费了",
+          "position": [
+            0,
+            790,
+            592,
+            99
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Sep28,202515:44",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2025-09-28 15:44",
+          "content": "只是新生，毕业生不关",
+          "position": [
+            0,
+            902,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Sep28,202515:44",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-09-28 15:44",
+          "content": "嗯，OK",
+          "position": [
+            0,
+            981,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Sep28,202515:44",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00000053_000005.300s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 53,
+        "timestamp_seconds": 5.3
+      },
+      "time_separators": [
+        {
+          "text": "Sep28,202520:35",
+          "position": [
+            205,
+            320,
+            181,
+            23
+          ]
+        },
+        {
+          "text": "Sep29,202510:30",
+          "position": [
+            205,
+            699,
+            180,
+            24
+          ]
+        },
+        {
+          "text": "Sep29,202511:19",
+          "position": [
+            207,
+            920,
+            174,
+            24
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "只是新生，毕业生不关",
+          "position": [
+            0,
+            140,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "嗯，OK",
+          "position": [
+            0,
+            221,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-09-28 20:35",
+          "content": "[视频 0:04]",
+          "position": [
+            0,
+            361,
+            592,
+            50
+          ],
+          "msg_type": "video",
+          "timestamp_raw": null,
+          "time_anchor": "Sep28,202520:35",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-09-29 10:30",
+          "content": "退款可以直接操作退",
+          "position": [
+            0,
+            743,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Sep29,202510:30",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-09-29 10:30",
+          "content": "有个开关，可以查出来",
+          "position": [
+            0,
+            823,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Sep29,202510:30",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2025-09-29 11:19",
+          "content": "现在只有三个人需要退费，过了十-看一下，没有什么问题，再给他们退吧",
+          "position": [
+            0,
+            963,
+            592,
+            132
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Sep29,202511:19",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-09-29 11:19",
+          "content": "嗯好",
+          "position": [
+            0,
+            1107,
+            592,
+            50
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Sep29,202511:19",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00000058_000005.800s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 58,
+        "timestamp_seconds": 5.8
+      },
+      "time_separators": [
+        {
+          "text": "Sep29,202510:30",
+          "position": [
+            206,
+            207,
+            176,
+            18
+          ]
+        },
+        {
+          "text": "Sep29,202511:19",
+          "position": [
+            209,
+            428,
+            172,
+            23
+          ]
+        },
+        {
+          "text": "Oct22,202510:42",
+          "position": [
+            207,
+            712,
+            176,
+            23
+          ]
+        },
+        {
+          "text": "Oct22,202514:56",
+          "position": [
+            205,
+            884,
+            180,
+            24
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "0:04",
+          "position": [
+            0,
+            138,
+            592,
+            36
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-09-29 10:30",
+          "content": "退款可以直接操作退",
+          "position": [
+            0,
+            249,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Sep29,202510:30",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-09-29 10:30",
+          "content": "有个开关，可以查出来",
+          "position": [
+            0,
+            329,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Sep29,202510:30",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2025-09-29 11:19",
+          "content": "现在只有三个人需要退费，过了十一看一下，没有什么问题，再给他们退吧",
+          "position": [
+            0,
+            470,
+            592,
+            131
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Sep29,202511:19",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-09-29 11:19",
+          "content": "嗯好",
+          "position": [
+            0,
+            613,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Sep29,202511:19",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-10-22 10:42",
+          "content": "我找人看新生的这可能，有个bug，看。",
+          "position": [
+            0,
+            755,
+            592,
+            98
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Oct22,202510:42",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2025-10-22 14:56",
+          "content": "好",
+          "position": [
+            0,
+            928,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Oct22,202514:56",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2025-10-22 14:56",
+          "content": "变天，我又发烧呢，你帮忙安排一下吧",
+          "position": [
+            0,
+            1008,
+            592,
+            99
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Oct22,202514:56",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-10-22 14:56",
+          "content": "你注音身体啊咽",
+          "position": [
+            0,
+            1119,
+            592,
+            38
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Oct22,202514:56",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00000068_000006.800s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 68,
+        "timestamp_seconds": 6.8
+      },
+      "time_separators": [
+        {
+          "text": "NoV9,202520:38",
+          "position": [
+            210,
+            469,
+            171,
+            23
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "sender": "Oct22202514:56",
+          "timestamp": null,
+          "content": "好",
+          "position": [
+            0,
+            178,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "Oct22202514:56",
+          "timestamp": null,
+          "content": "变天，我又发烧呢，你帮忙安排一下吧",
+          "position": [
+            0,
+            258,
+            592,
+            100
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "嗯，你注意身体啊",
+          "position": [
+            0,
+            370,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-11-09 20:38",
+          "content": "服务器到期了",
+          "position": [
+            0,
+            831,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "NoV9,202520:38",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "Oct22202514:56",
+          "timestamp": "2025-11-09 20:38",
+          "content": "明天来得及不",
+          "position": [
+            0,
+            911,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "NoV9,202520:38",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-11-09 20:38",
+          "content": "来得及",
+          "position": [
+            0,
+            991,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "NoV9,202520:38",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00000070_000007.000s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 70,
+        "timestamp_seconds": 7.0
+      },
+      "time_separators": [
+        {
+          "text": "Nov9,202520:39",
+          "position": [
+            210,
+            705,
+            168,
+            19
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "服务器到期了",
+          "position": [
+            0,
+            365,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "明天来得及不",
+          "position": [
+            0,
+            446,
+            592,
+            69
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "来得及",
+          "position": [
+            0,
+            525,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "出",
+          "position": [
+            0,
+            606,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-11-09 20:39",
+          "content": "我双11看看有券没有",
+          "position": [
+            0,
+            747,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov9,202520:39",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-11-09 20:39",
+          "content": "问问有优惠嘛",
+          "position": [
+            0,
+            827,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov9,202520:39",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2025-11-09 20:39",
+          "content": "Nov10.202519:46",
+          "position": [
+            0,
+            922,
+            592,
+            28
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov9,202520:39",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-11-09 20:39",
+          "content": "嗡总，阿里云充值",
+          "position": [
+            0,
+            967,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov9,202520:39",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-11-09 20:39",
+          "content": "3660两台，",
+          "position": [
+            0,
+            1047,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov9,202520:39",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00000079_000007.900s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 79,
+        "timestamp_seconds": 7.9
+      },
+      "time_separators": [
+        {
+          "text": "Nov10,202519:46",
+          "position": [
+            207,
+            136,
+            176,
+            19
+          ]
+        },
+        {
+          "text": "Nov10,202519:56",
+          "position": [
+            205,
+            467,
+            180,
+            24
+          ]
+        },
+        {
+          "text": "Nov10,202520:02",
+          "position": [
+            206,
+            1056,
+            177,
+            19
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "sender": "我",
+          "timestamp": "2025-11-10 19:46",
+          "content": "阿里云充值嗡总，",
+          "position": [
+            0,
+            177,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov10,202519:46",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-11-10 19:46",
+          "content": "3660两台，",
+          "position": [
+            0,
+            257,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov10,202519:46",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-11-10 19:46",
+          "content": "让人查，没7230，上次那个bug，我给了200。查出来，",
+          "position": [
+            0,
+            337,
+            592,
+            100
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov10,202519:46",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2025-11-10 19:56",
+          "content": "所以，一共多少",
+          "position": [
+            0,
+            510,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov10,202519:56",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-11-10 19:56",
+          "content": "7520",
+          "position": [
+            0,
+            591,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov10,202519:56",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2025-11-10 19:56",
+          "content": "[转账 CNY 7520.00 (Accepted / Transfer)]",
+          "position": [
+            0,
+            669,
+            592,
+            132
+          ],
+          "msg_type": "transfer",
+          "timestamp_raw": null,
+          "time_anchor": "Nov10,202519:56",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-11-10 19:56",
+          "content": "感谢老板",
+          "position": [
+            0,
+            813,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov10,202519:56",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-11-10 19:56",
+          "content": "[转账 CNY 7520.00 (Accepted / Transfer)]",
+          "position": [
+            0,
+            893,
+            592,
+            130
+          ],
+          "msg_type": "transfer",
+          "timestamp_raw": null,
+          "time_anchor": "Nov10,202519:56",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2025-11-10 20:02",
+          "content": "辛苦虎哥",
+          "position": [
+            0,
+            1097,
+            592,
+            60
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov10,202520:02",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00000085_000008.500s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 85,
+        "timestamp_seconds": 8.5
+      },
+      "time_separators": [
+        {
+          "text": "Nov10,202520:10",
+          "position": [
+            206,
+            239,
+            177,
+            24
+          ]
+        },
+        {
+          "text": "9/2816:04",
+          "position": [
+            244,
+            378,
+            100,
+            26
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "辛苦虎哥",
+          "position": [
+            0,
+            142,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2025-11-10 20:10",
+          "content": "客气客气",
+          "position": [
+            0,
+            283,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "Nov10,202520:10",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-09-28 16:04",
+          "content": "[图片]",
+          "position": [
+            0,
+            424,
+            592,
+            232
+          ],
+          "msg_type": "image",
+          "timestamp_raw": null,
+          "time_anchor": "9/2816:04",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2026-09-28 16:04",
+          "content": "又满了？",
+          "position": [
+            0,
+            669,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "9/2816:04",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-09-28 16:04",
+          "content": "嗡总，硬盘彻底满了，你看是再删一些文件还是扩一下",
+          "position": [
+            0,
+            749,
+            592,
+            100
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "9/2816:04",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-09-28 16:04",
+          "content": "我看登陆的人不是很多",
+          "position": [
+            0,
+            861,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "9/2816:04",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2026-09-28 16:04",
+          "content": "删吧，满一年的都能删",
+          "position": [
+            0,
+            941,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "9/2816:04",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-09-28 16:04",
+          "content": "我清理一下。行，",
+          "position": [
+            0,
+            1021,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "9/2816:04",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2026-09-28 16:04",
+          "content": "老扩也没钱了",
+          "position": [
+            0,
+            1102,
+            592,
+            55
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "9/2816:04",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00000096_000009.600s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 96,
+        "timestamp_seconds": 9.6
+      },
+      "time_separators": [],
+      "messages": [
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "辛苦，最近有机会来北京没，哈哈哈",
+          "position": [
+            0,
+            142,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "哈哈哈没啊",
+          "position": [
+            0,
+            221,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "有娃去哪都不行",
+          "position": [
+            0,
+            301,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "天天过敏",
+          "position": [
+            0,
+            382,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "你娃咋样我看长的贼棒",
+          "position": [
+            0,
+            463,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "你都被牵绊住了？想不到呀",
+          "position": [
+            0,
+            543,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "还行吧，反正吃奶，还没到过敏的时候",
+          "position": [
+            0,
+            623,
+            592,
+            100
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "吃个牛奶鸡蛋都过敏",
+          "position": [
+            0,
+            735,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "那就行",
+          "position": [
+            0,
+            815,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "看来滑雪也没戏了",
+          "position": [
+            0,
+            895,
+            592,
+            69
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "哈哈哈",
+          "position": [
+            0,
+            975,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "没招",
+          "position": [
+            0,
+            1055,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00000101_000010.100s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 101,
+        "timestamp_seconds": 10.1
+      },
+      "time_separators": [
+        {
+          "text": "10/909:39",
+          "position": [
+            244,
+            1092,
+            102,
+            23
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "你都被牵绊住了？想不到呀",
+          "position": [
+            0,
+            159,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "还行吧，反正吃奶，还没到过敏的时候",
+          "position": [
+            0,
+            240,
+            592,
+            99
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "吃个牛奶鸡蛋都过敏",
+          "position": [
+            0,
+            351,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "那就行",
+          "position": [
+            0,
+            431,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "看来滑雪也没戏了",
+          "position": [
+            0,
+            512,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "哈哈哈",
+          "position": [
+            0,
+            593,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "没招",
+          "position": [
+            0,
+            673,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "还是以前日子舒服哎，",
+          "position": [
+            0,
+            753,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "是吧",
+          "position": [
+            0,
+            833,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "我也觉得是",
+          "position": [
+            0,
+            913,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "能吃鸡蛋就好很多",
+          "position": [
+            0,
+            993,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00000140_000014.000s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 140,
+        "timestamp_seconds": 14.0
+      },
+      "time_separators": [
+        {
+          "text": "10/910:01",
+          "position": [
+            248,
+            711,
+            94,
+            18
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "那还不如开发个做毕业论文的呢，呵呵",
+          "position": [
+            0,
+            418,
+            592,
+            99
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "进去踩缝纫机走",
+          "position": [
+            0,
+            529,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "反正你也只是统计整理",
+          "position": [
+            0,
+            610,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:01",
+          "content": "你看看你们高校有什么需求搞一搞嘛",
+          "position": [
+            0,
+            751,
+            592,
+            100
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:01",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2026-10-09 10:01",
+          "content": "GroupChatHistory范鎏：[Photo]范鎏：[Photo]范鎏：[Photo]...Chat History",
+          "position": [
+            0,
+            863,
+            592,
+            184
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:01",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:01",
+          "content": "我看他们都搞这种",
+          "position": [
+            0,
+            1057,
+            592,
+            70
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:01",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00000185_000018.500s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 185,
+        "timestamp_seconds": 18.5
+      },
+      "time_separators": [],
+      "messages": [
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "等成熟了。",
+          "position": [
+            0,
+            138,
+            592,
+            38
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "做第三方就行",
+          "position": [
+            0,
+            139,
+            592,
+            37
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "就是你发一张截图我就能生成网上法院的材料清单让你按个提交",
+          "position": [
+            0,
+            203,
+            592,
+            98
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "整理好之后提交就行",
+          "position": [
+            0,
+            315,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "不用费事",
+          "position": [
+            0,
+            395,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "我知道大概意思",
+          "position": [
+            0,
+            476,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "可是这些表格法院网站都有下载，就是省了我一部去法院网站查询的工作",
+          "position": [
+            0,
+            556,
+            592,
+            100
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "之后可以卖给法院做第三方接口",
+          "position": [
+            0,
+            667,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "普通人那懂这个",
+          "position": [
+            0,
+            747,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "后面你做大了才能被国家收购",
+          "position": [
+            0,
+            827,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "或者卖了",
+          "position": [
+            0,
+            907,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "那倒是",
+          "position": [
+            0,
+            988,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "目前第一步就是系统做起来慢慢找人来验证",
+          "position": [
+            0,
+            1069,
+            592,
+            88
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00000200_000020.000s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 200,
+        "timestamp_seconds": 20.0
+      },
+      "time_separators": [
+        {
+          "text": "10/910:41",
+          "position": [
+            248,
+            693,
+            96,
+            23
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "能卖就卖了",
+          "position": [
+            0,
+            122,
+            592,
+            38
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "不必想太多",
+          "position": [
+            0,
+            187,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "年3000用户就足够",
+          "position": [
+            0,
+            267,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "可是你这个核心技术对资本不算核心呀，只要找到好项目，人家团队开发能力比个人强太多了，我们不就是，没法和新华社比开发",
+          "position": [
+            0,
+            347,
+            592,
+            155
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "不会我看了商业壁垒",
+          "position": [
+            0,
+            515,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "先做做看，做好了带带我，哈哈哈",
+          "position": [
+            0,
+            595,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2026-10-09 10:41",
+          "content": "我几年前就开始琢磨人工智能在现实中的应用，一直想不出来太好的",
+          "position": [
+            0,
+            736,
+            592,
+            97
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:41",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2026-10-09 10:41",
+          "content": "现在主要是找到需求，需求有了啥技术都只是钱的事，现在就是找不到精准需求",
+          "position": [
+            0,
+            845,
+            592,
+            126
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:41",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:41",
+          "content": "对啊",
+          "position": [
+            0,
+            983,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:41",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:41",
+          "content": "重要的是需求",
+          "position": [
+            0,
+            1063,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:41",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00010120_000010.733s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 10120,
+        "timestamp_seconds": 10.733
+      },
+      "time_separators": [],
+      "messages": [
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "邮件一台，比较早",
+          "position": [
+            0,
+            163,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "双11两台，",
+          "position": [
+            0,
+            243,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "今年我看邮件用的少",
+          "position": [
+            0,
+            323,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "共3200?",
+          "position": [
+            0,
+            403,
+            592,
+            67
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "少双11，我看看能做一个切换，2000",
+          "position": [
+            0,
+            483,
+            592,
+            100
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "邮件是亚马逊的",
+          "position": [
+            0,
+            595,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "刚看账单是3200",
+          "position": [
+            0,
+            675,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "嗯，现在经济不景气呀，没那么急吧，下周来得及吧",
+          "position": [
+            0,
+            755,
+            592,
+            100
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "还有两台是阿里云的",
+          "position": [
+            0,
+            867,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "亚马逊的14号",
+          "position": [
+            0,
+            947,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "来得及",
+          "position": [
+            0,
+            1027,
+            592,
+            70
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "最近你生意怎么样厢",
+          "position": [
+            0,
+            1109,
+            592,
+            48
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00018510_000018.800s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 18510,
+        "timestamp_seconds": 18.8
+      },
+      "time_separators": [
+        {
+          "text": "10/910:35",
+          "position": [
+            247,
+            879,
+            98,
+            22
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "可是这些表格法院网站都有下载，就是省了我一部去法院网站查询的工作",
+          "position": [
+            0,
+            155,
+            592,
+            106
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "之后可以卖给法院做第三方接口",
+          "position": [
+            0,
+            267,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "普通人那懂这个",
+          "position": [
+            0,
+            347,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "后面你做大了才能被国家收购",
+          "position": [
+            0,
+            427,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "或者卖了",
+          "position": [
+            0,
+            507,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": null,
+          "content": "那倒是",
+          "position": [
+            0,
+            587,
+            592,
+            74
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "目前第一步就是系统做起来慢慢找人来验证",
+          "position": [
+            0,
+            667,
+            592,
+            100
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "然后弄好了推广",
+          "position": [
+            0,
+            781,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:35",
+          "content": "做大了等法院国家",
+          "position": [
+            0,
+            921,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:35",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:35",
+          "content": "作为科技项目拿到钱",
+          "position": [
+            0,
+            1001,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:35",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:35",
+          "content": "这个过程就是每一个案例去收费",
+          "position": [
+            0,
+            1081,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:35",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        }
+      ]
+    },
+    {
+      "source": {
+        "file_name": "frame_00019011_000019.333s.png",
+        "platform": "wechat",
+        "width": 592,
+        "height": 1280,
+        "frame_index": 19011,
+        "timestamp_seconds": 19.333
+      },
+      "time_separators": [
+        {
+          "text": "10/910:36",
+          "position": [
+            246,
+            396,
+            99,
+            23
+          ]
+        }
+      ],
+      "messages": [
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "作为科技项目拿到钱",
+          "position": [
+            0,
+            137,
+            592,
+            66
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "这个过程就是每一个案例去收费",
+          "position": [
+            0,
+            217,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": null,
+          "content": "全解锁99",
+          "position": [
+            0,
+            297,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": null,
+          "time_precision": "unknown",
+          "time_source": "unknown"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:36",
+          "content": "成本也能覆盖",
+          "position": [
+            0,
+            437,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:36",
+          "time_precision": "minute",
+          "time_source": "explicit"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2026-10-09 10:36",
+          "content": "真推广好了，资本就来了",
+          "position": [
+            0,
+            518,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:36",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:36",
+          "content": "核心技术在我这ai再发展就是电的问题",
+          "position": [
+            0,
+            598,
+            592,
+            97
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:36",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:36",
+          "content": "能卖就卖了",
+          "position": [
+            0,
+            707,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:36",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:36",
+          "content": "不必想太多",
+          "position": [
+            0,
+            787,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:36",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:36",
+          "content": "年3000用户就足够",
+          "position": [
+            0,
+            867,
+            592,
+            68
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:36",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "嗡嗡嗡",
+          "timestamp": "2026-10-09 10:36",
+          "content": "可是你这个核心技术对资本不算核心呀，只要找到好项目，人家团队开发能力比个人强太多了，我们不就是，没法和新华社比开发",
+          "position": [
+            0,
+            948,
+            592,
+            156
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:36",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        },
+        {
+          "sender": "我",
+          "timestamp": "2026-10-09 10:36",
+          "content": "不会我看了商业壁丝",
+          "position": [
+            0,
+            1115,
+            592,
+            42
+          ],
+          "msg_type": "text",
+          "timestamp_raw": null,
+          "time_anchor": "10/910:36",
+          "time_precision": "minute",
+          "time_source": "inherited"
+        }
+      ]
+    }
+  ],
+  "quality": {
+    "classifier_frames": 1,
+    "sampled_frames": 211,
+    "ocr_frames": 16,
+    "unresolved_intervals": [],
+    "ffmpeg_keyframes": 42,
+    "keyframes": 16,
+    "long_image_frames": 16,
+    "message_count": 130
+  },
+  "processing": {
+    "status": "COMPLETED",
+    "profile": "WECHAT"
+  }
+}

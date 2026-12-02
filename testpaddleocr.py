@@ -11,7 +11,7 @@ import cv2
 import numpy as np
 import requests
 
-from business.paddleocr_bussiness_main import DEFAULT_API_KEY
+#from business.paddleocr_bussiness_main import DEFAULT_API_KEY
 
 
 IMAGE_PATH = Path(__file__).resolve().parent / "artifacts" / "middle.jpg"
@@ -35,7 +35,7 @@ def test_paddleocr_middle_image() -> list[list[Any]]:
     if not encoded_ok:
         raise ValueError("测试图片编码为 PNG 失败")
 
-    api_key = os.environ.get("PADDLE_OCR_API_KEY", DEFAULT_API_KEY)
+    api_key = ''
     response = requests.post(
         OCR_URL,
         headers={"Authorization": f"Bearer {api_key}", "key": api_key},

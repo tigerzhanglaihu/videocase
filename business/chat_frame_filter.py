@@ -10,6 +10,7 @@ import tempfile
 from collections.abc import Callable
 from contextlib import ExitStack
 from pathlib import Path
+from typing import Literal
 
 # Allow both ``python business/chat_frame_filter.py`` and
 # ``import business.chat_frame_filter`` from any working directory.
@@ -22,11 +23,12 @@ import numpy as np
 from loguru import logger
 
 from utils.chat_frame import crop_bottom_anchor, locate_anchor, read_image, save_image
-from utils.chat_recognition import recognize_chat_frame
+from utils.chat_recognition import observe_chat_frame_visual
 from utils.chatbox import (
     find_nearest_message_box_in_image,
     find_nearest_message_boxes_in_image,
 )
+from utils.image_dedup import filter_similar_images
 from utils.ocr_frame import is_chat_observation
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
@@ -36,7 +38,6 @@ ANCHOR_BOTTOM_RATIO = 0.88
 SEARCH_BOTTOM_RATIO = 0.92
 TOP_ANCHOR_TOP_RATIO = 0.12
 TOP_ANCHOR_BOTTOM_RATIO = 0.32
-SEARCH_BOTTOM_EDGE_TOP_RATIO = 0.62
 BLUR_THRESHOLD = 150.0
 
 
@@ -143,17 +144,44 @@ def _save_annotated_edge(
     """Save an annotation using a direction-neutral edge label."""
     annotated = image.copy()
     color = (0, 0, 255)
-    if match.found and match.position is not None:
+    if match.position is not None:
         height, width = anchor.shape[:2]
         x, y = match.position
-        color = (0, 180, 0) if edge_reached else (0, 140, 255)
+        color = (0, 180, 0) if match.found and edge_reached else (0, 0, 255)
         cv2.rectangle(annotated, (x, y), (x + width, y + height), color, 2)
-        cv2.putText(annotated, f"score={match.score:.3f} {edge_name}={edge_reached}",
+        label = f"score={match.score:.3f} found={match.found} {edge_name}={edge_reached}"
+        cv2.putText(annotated, label,
                     (x, max(18, y - 6)), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
     else:
         cv2.putText(annotated, "anchor not found", (12, 30),
                     cv2.FONT_HERSHEY_SIMPLEX, 0.8, color, 2)
     save_image(annotated, output_dir / name)
+
+
+def _save_anchor_comparison(
+    image: np.ndarray,
+    anchor: np.ndarray,
+    match,
+    name: str,
+    output_dir: Path,
+    *,
+    anchor_name: str | None,
+    match_threshold: float,
+) -> None:
+    """Save one annotated candidate frame with its anchor match location."""
+    if match.position is None:
+        return
+    x, y = match.position
+    height, width = anchor.shape[:2]
+    canvas = image.copy()
+    color = (0, 180, 0) if match.found else (0, 0, 255)
+    cv2.rectangle(canvas, (x, y), (x + width, y + height), color, 3)
+    cv2.putText(canvas, f"anchor: {anchor_name or 'unknown'}",
+                (8, 24), cv2.FONT_HERSHEY_SIMPLEX, 0.6, color, 2)
+    score = "none" if match.score is None else f"{match.score:.6f}"
+    cv2.putText(canvas, f"candidate: {name} score={score} threshold={match_threshold:.3f} found={match.found}",
+                (8, 50), cv2.FONT_HERSHEY_SIMPLEX, 0.55, color, 2)
+    save_image(canvas, output_dir / f"{Path(name).stem}.compare.jpg")
 
 
 def filter_chat_keyframes_reverse(
@@ -172,7 +200,7 @@ def filter_chat_keyframes_reverse(
     return _filter_chat_keyframes_directional(
         input_dir, output_dir, reverse=True,
         anchor_extractor=_crop_top_anchor,
-        search_top_ratio=SEARCH_BOTTOM_EDGE_TOP_RATIO,
+        search_top_ratio=0.05,
         search_bottom_ratio=search_bottom_ratio,
         match_threshold=match_threshold, top_threshold=top_threshold,
         movement_tolerance_px=movement_tolerance_px,
@@ -248,6 +276,13 @@ def _filter_chat_keyframes_directional(
                 None if crop is None else
                 _decode_saved_anchor_crop(current, crop, image_path.suffix)
             )
+            if debug_annotations:
+                logger.debug(
+                    "[{}] frame={} prepared_blurry={} bottom_crop={} top_crop={} selected_anchor_crop={} selected_anchor_size={}",
+                    "reverse" if reverse else "forward", image_path.name,
+                    is_frame_blurry, bottom_crop, top_crop, crop,
+                    None if frame_anchor is None else (frame_anchor.shape[1], frame_anchor.shape[0]),
+                )
         if is_frame_blurry:
             blur_score = blur["score"] if prepared_frames is None else "cached"
             logger.info("[{}] frame={} blurry=True score={} decision=drop",
@@ -257,7 +292,7 @@ def _filter_chat_keyframes_directional(
 
         if not chat_frames_prevalidated:
             frame_index, timestamp = _frame_identity(image_path, order_index)
-            observation = recognize_chat_frame(current, frame_index, timestamp)
+            observation = observe_chat_frame_visual(current, frame_index, timestamp)
             if not is_chat_observation(observation, current.shape, source=image_path.name):
                 logger.info("[{}] frame={} chat=False messages={} decision=drop",
                             "reverse" if reverse else "forward", image_path.name,
@@ -277,6 +312,12 @@ def _filter_chat_keyframes_directional(
             crop = (detection["box"][1], detection["box"][3])
             frame_anchor = _decode_saved_anchor_crop(current, crop, image_path.suffix)
         elif frame_anchor is None:
+            if debug_annotations:
+                logger.debug(
+                    "[{}] frame={} selected_anchor_missing=True selected_edge={} previous_anchor={} decision=reset_segment",
+                    "reverse" if reverse else "forward", image_path.name,
+                    find_type, anchor_name,
+                )
             if candidate is not None:
                 _copy_frame(candidate[0], target_dir, keyframes)
                 candidate = None
@@ -284,7 +325,16 @@ def _filter_chat_keyframes_directional(
             continue
 
         if anchor is None:
-            _copy_frame(image_path, target_dir, keyframes)
+            retain_as_first_keyframe = not keyframes
+            if debug_annotations:
+                logger.debug(
+                    "[{}] frame={} anchor_initialized=True anchor_size={} candidate_flushed={} retained_as_first_keyframe={}",
+                    "reverse" if reverse else "forward", image_path.name,
+                    (frame_anchor.shape[1], frame_anchor.shape[0]),
+                    candidate is not None, retain_as_first_keyframe,
+                )
+            if retain_as_first_keyframe:
+                _copy_frame(image_path, target_dir, keyframes)
             anchor, anchor_name = frame_anchor, image_path.name
             continue
 
@@ -297,12 +347,45 @@ def _filter_chat_keyframes_directional(
             search_bottom_ratio=search_bottom_ratio,
         )
         tracked_anchor_name = anchor_name
+        search_y1 = int(current.shape[0] * search_top_ratio)
+        search_y2 = int(current.shape[0] * search_bottom_ratio)
+        edge_boundary = int(
+            current.shape[0] * (1.0 - top_threshold)
+        )
+        edge_reached = (
+            match.found
+            and match.position is not None
+            and (
+                match.position[1] + anchor.shape[0] >= edge_boundary
+                if reverse else match.at_top
+            )
+        )
+        if debug_annotations:
+            logger.debug(
+                "[{}] match frame={} anchor={} image_size={} anchor_size={} search_y=[{}, {}) search_ratio=[{}, {}) threshold={} score={} position={} found={} edge={} edge_reached={} edge_boundary_y={} at_top={}",
+                "reverse" if reverse else "forward", image_path.name,
+                tracked_anchor_name,
+                (current.shape[1], current.shape[0]),
+                (anchor.shape[1], anchor.shape[0]),
+                search_y1, search_y2, search_top_ratio, search_bottom_ratio,
+                match_threshold,
+                None if match.score is None else round(match.score, 6),
+                match.position, match.found, edge_name,
+                edge_reached if match.found else None,
+                edge_boundary if reverse else int(current.shape[0] * top_threshold),
+                match.at_top,
+            )
+            _save_anchor_comparison(
+                current, anchor, match, image_path.name, annotated_dir,
+                anchor_name=tracked_anchor_name,
+                match_threshold=match_threshold,
+            )
         if not match.found:
             if candidate is not None:
                 _copy_frame(candidate[0], target_dir, keyframes)
                 candidate = None
             logger.info(
-                "[{}] target={} anchor={} found=False score={} position={} decision=keep_new_segment",
+                "[{}] target={} anchor={} found=False score={} position={} decision=reanchor_without_keep",
                 "reverse" if reverse else "forward", image_path.name,
                 tracked_anchor_name,
                 None if match.score is None else round(match.score, 3), match.position,
@@ -312,15 +395,10 @@ def _filter_chat_keyframes_directional(
                     current, anchor, match, image_path.name, annotated_dir,
                     edge_name=edge_name, edge_reached=False,
                 )
-            _copy_frame(image_path, target_dir, keyframes)
             anchor, anchor_name = frame_anchor, image_path.name
             continue
 
         position_y = match.position[1] if match.position is not None else 0
-        edge_reached = (
-            position_y + anchor.shape[0] >= int(current.shape[0] * (1.0 - top_threshold))
-            if reverse else match.at_top
-        )
         if not edge_reached:
             if candidate is not None:
                 _copy_frame(candidate[0], target_dir, keyframes)
@@ -468,14 +546,20 @@ def filter_chat_keyframes_bidirectional(
     final_dir: str | Path,
     *,
     debug: bool = False,
+    scroll_type: Literal["forward", "reverse", "all"] = "all",
 ) -> list[Path]:
-    """Filter non-chat frames once, select both directions, then merge results.
+    """Filter non-chat frames once and select keyframes in requested directions.
 
     The source frames are never modified. The final directory must be empty or
-    not exist. When ``debug`` is true, directional results are saved to sibling
-    ``<final-name>_forward`` and ``<final-name>_reverse`` directories; otherwise
-    all intermediate files are temporary.
+    not exist. ``scroll_type`` can select ``forward``, ``reverse``, or ``all``.
+    When ``debug`` is true, directional results are saved to sibling directories
+    for the directions that run; otherwise intermediate files are temporary.
     """
+    if scroll_type not in {"forward", "reverse", "all"}:
+        raise ValueError("scroll_type 必须是 'forward'、'reverse' 或 'all'")
+
+    run_forward = scroll_type in {"forward", "all"}
+    run_reverse = scroll_type in {"reverse", "all"}
     source_dir = Path(input_dir).expanduser().resolve()
     if not source_dir.is_dir():
         raise NotADirectoryError(f"输入目录不存在：{source_dir}")
@@ -485,7 +569,10 @@ def filter_chat_keyframes_bidirectional(
     reverse_output = final_output.with_name(f"{final_output.name}_reverse")
     output_dirs = [final_output]
     if debug:
-        output_dirs.extend((forward_output, reverse_output))
+        if run_forward:
+            output_dirs.append(forward_output)
+        if run_reverse:
+            output_dirs.append(reverse_output)
     for output in output_dirs:
         if output == source_dir or source_dir in output.parents:
             raise ValueError("输出目录不能与输入目录相同，也不能位于输入目录中")
@@ -498,16 +585,23 @@ def filter_chat_keyframes_bidirectional(
     for output in output_dirs:
         output.mkdir(parents=True, exist_ok=True)
 
-    images = sorted(
-        (path for path in source_dir.iterdir()
-         if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS),
-        key=lambda path: _natural_sort_key(path.name),
-    )
-    if not images:
-        raise ValueError(f"目录中没有图片：{source_dir}")
-
-    prepared_frames: dict[str, tuple[bool, tuple[int, int] | None, tuple[int, int] | None]] = {}
     with ExitStack() as stack:
+        work_dir = Path(stack.enter_context(
+            tempfile.TemporaryDirectory(prefix="chat_keyframes_")
+        ))
+        deduplicated_dir = work_dir / "deduplicated"
+        deduplication = filter_similar_images(
+            source_dir, deduplicated_dir, similarity_threshold=0.95, debug=debug
+        )
+        images = sorted(
+            (path for path in deduplicated_dir.iterdir()
+             if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS),
+            key=lambda path: _natural_sort_key(path.name),
+        )
+        if not images:
+            raise ValueError(f"目录中没有图片：{source_dir}")
+
+        prepared_frames: dict[str, tuple[bool, tuple[int, int] | None, tuple[int, int] | None]] = {}
         for order_index, image_path in enumerate(images):
             try:
                 image = read_image(image_path)
@@ -516,7 +610,7 @@ def filter_chat_keyframes_bidirectional(
                 continue
 
             frame_index, timestamp = _frame_identity(image_path, order_index)
-            observation = recognize_chat_frame(image, frame_index, timestamp)
+            observation = observe_chat_frame_visual(image, frame_index, timestamp)
             if not is_chat_observation(observation, image.shape, source=image_path.name):
                 logger.info("frame={} chat=False messages={} decision=drop",
                             image_path.name, len(observation.get("messages", [])))
@@ -540,27 +634,43 @@ def filter_chat_keyframes_bidirectional(
             raise ValueError(f"没有识别到聊天帧：{source_dir}")
 
         if not debug:
-            work_dir = Path(stack.enter_context(
-                tempfile.TemporaryDirectory(prefix="chat_keyframes_")
-            ))
-            forward_output = work_dir / "forward"
-            reverse_output = work_dir / "reverse"
-            forward_output.mkdir()
-            reverse_output.mkdir()
+            if run_forward:
+                forward_output = work_dir / "forward"
+                forward_output.mkdir()
+            if run_reverse:
+                reverse_output = work_dir / "reverse"
+                reverse_output.mkdir()
 
-        forward = filter_chat_keyframes_forward(
-            source_dir, forward_output, _chat_frames_prevalidated=True,
-            _prepared_frames=prepared_frames,
-            _debug_annotations=debug,
-        )
-        reverse = filter_chat_keyframes_reverse(
-            source_dir, reverse_output, _chat_frames_prevalidated=True,
-            _prepared_frames=prepared_frames,
-            _debug_annotations=debug,
-        )
-        merged = merge_bidirectional_keyframes(
-            forward_output, reverse_output, final_output
-        )
+        if debug:
+            logger.debug(
+                "[chat_keyframes] source={} deduplicated_frames={} removed_duplicates={} prevalidated_frames={} scroll_type={} debug_annotations=True",
+                source_dir, deduplication["kept"], deduplication["removed"],
+                len(prepared_frames), scroll_type,
+            )
+
+        forward: list[Path] = []
+        reverse: list[Path] = []
+        if run_forward:
+            forward = filter_chat_keyframes_forward(
+                deduplicated_dir, forward_output, _chat_frames_prevalidated=True,
+                _prepared_frames=prepared_frames,
+                _debug_annotations=debug,
+            )
+        if run_reverse:
+            reverse = filter_chat_keyframes_reverse(
+                deduplicated_dir, reverse_output, _chat_frames_prevalidated=True,
+                _prepared_frames=prepared_frames,
+                _debug_annotations=debug,
+            )
+        if scroll_type == "all":
+            merged = merge_bidirectional_keyframes(
+                forward_output, reverse_output, final_output
+            )
+        else:
+            directional_result = forward if run_forward else reverse
+            merged = []
+            for path in directional_result:
+                _copy_frame(path, final_output, merged)
 
     return merged
 
@@ -597,9 +707,9 @@ if __name__ == "__main__":
     input_dir = Path(
         r"F:\video_ocr\artifacts\keyframes\1a9d9ac108c782ffaaab5ba928e4039f\20261123_210223_395528_7f298a86\frames"
     )
-    final_dir = Path(r"F:\video_ocr\artifacts\keyframes_final12")
+    final_dir = Path(r"F:\video_ocr\artifacts\keyframes_final111")
 
-    merged = filter_chat_keyframes_bidirectional(input_dir, final_dir, debug=True)
+    merged = filter_chat_keyframes_bidirectional(input_dir, final_dir, scroll_type='all',debug=True)
     print(f"merged={len(merged)}")
     print(f"final_dir={final_dir}")
 

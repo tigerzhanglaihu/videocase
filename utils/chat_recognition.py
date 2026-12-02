@@ -31,6 +31,39 @@ def _merge_box(a: list[int], b: list[int]) -> list[int]:
     return [x1, y1, x2 - x1, y2 - y1]
 
 
+def _is_control_or_grid_box(x: int, y: int, w: int, h: int, area: float,
+                            img_w: int, img_h: int) -> bool:
+    """Reject obvious control tiles and sliders from bubble candidates."""
+    aspect_wh = w / max(h, 1)
+    area_ratio = area / max(img_w * img_h, 1)
+    if 0.72 <= aspect_wh <= 1.38 and area_ratio >= 0.025 and h >= img_h * 0.14:
+        return True
+    if aspect_wh < 0.45 and h > img_h * 0.14:
+        return True
+    if (y > img_h * 0.65 and area_ratio >= 0.03
+            and 0.65 <= aspect_wh <= 1.50):
+        return True
+    return False
+
+
+def _has_repeated_card_rows(bubbles: list[dict[str, Any]]) -> bool:
+    """Spot repeated side-by-side tiles, which are unusual in a message stream."""
+    boxes = [item["box"] for item in bubbles]
+    row_centers: list[float] = []
+    for box in boxes:
+        x, y, w, h = box
+        row_count = sum(
+            1 for other in boxes
+            if other is not box
+            and abs((y + h / 2) - (other[1] + other[3] / 2)) <= 0.30 * min(h, other[3])
+            and abs(w - other[2]) <= 0.35 * max(w, other[2])
+            and abs(x - other[0]) > 0.75 * min(w, other[2])
+        )
+        if row_count >= 2:
+            row_centers.append(y + h / 2)
+    return len(row_centers) >= 3
+
+
 def _side(box: list[int], image_width: int, color: str) -> str:
     x, _, width, _ = box
     center = x + width / 2
@@ -65,6 +98,8 @@ def _detect_bubbles(image: np.ndarray) -> list[dict[str, Any]]:
         for contour in contours:
             x, y, w, h = cv2.boundingRect(contour)
             area = cv2.contourArea(contour)
+            if _is_control_or_grid_box(x, y, w, h, area, width, height):
+                continue
             if (y < height * 0.10 or y > height * 0.90 or w < 54 or h < 28
                     or w > width * 0.86 or h > height * 0.24 or area < 900
                     or area / max(1, w * h) < 0.28):
@@ -83,6 +118,71 @@ def _detect_bubbles(image: np.ndarray) -> list[dict[str, Any]]:
             else:
                 duplicate["box"] = _merge_box(duplicate["box"], box)
     return sorted(found, key=lambda item: (item["box"][1], item["box"][0]))
+
+
+def observe_chat_frame_visual(
+    image: np.ndarray, frame_index: int, timestamp: float,
+    *, bubbles: list[dict[str, Any]] | None = None,
+) -> dict[str, Any]:
+    """Return a chat-frame observation using visual features only (no OCR)."""
+    height, width = image.shape[:2]
+    bubbles = _detect_bubbles(image) if bubbles is None else bubbles
+    left_count = sum(item["side"] == "left" for item in bubbles)
+    right_count = sum(item["side"] == "right" for item in bubbles)
+    center_count = sum(item["side"] == "center" for item in bubbles)
+
+    gray = cv2.cvtColor(image, cv2.COLOR_BGR2GRAY)
+    edges = cv2.Canny(gray, 50, 150)
+    target_width = 540
+    target_height = max(1, round(height * target_width / max(width, 1)))
+    edges = cv2.resize(edges, (target_width, target_height), interpolation=cv2.INTER_AREA)
+    row_density = edges.mean(axis=1) / 255.0
+    active_row_ratio = float(np.mean(row_density > 0.025))
+    content_start, content_end = int(target_height * 0.10), int(target_height * 0.88)
+    active_content_rows = row_density[content_start:content_end] > 0.025
+    active_row_starts = int(np.sum(active_content_rows & ~np.r_[False, active_content_rows[:-1]]))
+    has_text_block_candidate = active_row_starts >= 3 and 0.08 <= active_row_ratio <= 0.75
+
+    bilateral = left_count > 0 and right_count > 0
+    has_green = any(item["color"] == "green" for item in bubbles)
+    repeated_card_rows = _has_repeated_card_rows(bubbles)
+    score = 0.25 if len(bubbles) >= 2 else 0.0
+    if len(bubbles) >= 4:
+        score += 0.10
+    if has_text_block_candidate and not bubbles:
+        score += 0.25
+    if bilateral:
+        score += 0.25
+    if has_green:
+        score += 0.15
+    aspect_ratio = height / max(width, 1)
+    if 1.2 <= aspect_ratio <= 4.5 and 0.10 <= active_row_ratio <= 0.75:
+        score += 0.15
+    if repeated_card_rows:
+        score -= 0.55
+    score = round(max(0.0, min(1.0, score)), 4)
+    is_chat = score >= 0.35 and bool(bubbles) and not repeated_card_rows
+    features = {
+        "is_chat_frame": is_chat,
+        "chat_score": score,
+        "aspect_ratio": round(aspect_ratio, 3),
+        "active_row_ratio": round(active_row_ratio, 3),
+        "bubble_count": len(bubbles),
+        "left_bubble_count": left_count,
+        "right_bubble_count": right_count,
+        "center_bubble_count": center_count,
+        "has_green_bubble": has_green,
+        "has_repeated_card_rows": repeated_card_rows,
+        "has_text_block_candidate": has_text_block_candidate,
+    }
+    return {
+        "frame_index": frame_index, "timestamp": timestamp,
+        "frame_id": frame_index, "video_time": timestamp,
+        "frame_size": {"width": int(width), "height": int(height)},
+        "is_chat_frame": is_chat, "chat_score": score,
+        "visual_features": features, "bubbles": bubbles,
+        "texts": [], "messages": [], "date_separators": [],
+    }
 
 
 def _ocr_lines(image: np.ndarray) -> list[dict[str, Any]]:
@@ -244,7 +344,7 @@ def recognize_chat_frame(image: np.ndarray, frame_index: int, timestamp: float) 
     for index, line in enumerate(lines):
         if index in assigned_lines:
             continue
-        time_value = is_date_separator(line["text"], line["bbox"], height)
+        time_value = is_date_separator(line["text"], line["bbox"], height, width)
         if time_value:
             date_separators.append({"text": line["text"], "bbox": line["bbox"],
                                     "time_value": time_value, "confidence": line["confidence"]})
@@ -297,7 +397,96 @@ def recognize_chat_frame(image: np.ndarray, frame_index: int, timestamp: float) 
         if preceding_dates:
             message["date_context"] = max(preceding_dates, key=lambda item: item["bbox"][1])["time_value"]["date_context"]
     grouped.sort(key=lambda item: (item["bbox"][1], item["bbox"][0]))
+    visual = observe_chat_frame_visual(image, frame_index, timestamp, bubbles=bubbles)
     return {"frame_index": frame_index, "timestamp": timestamp,
             "frame_id": frame_index, "video_time": timestamp,
             "frame_size": {"width": int(width), "height": int(height)},
+            "is_chat_frame": visual["is_chat_frame"],
+            "chat_score": visual["chat_score"],
+            "visual_features": visual["visual_features"],
+            "bubbles": bubbles,
             "texts": lines, "messages": grouped, "date_separators": date_separators}
+
+
+def evaluate_chat_frame(image: np.ndarray, frame_index: int, timestamp: float,
+                        *, run_ocr_if_needed: bool = True) -> dict[str, Any]:
+    """Combine layout evidence with OCR evidence for a single frame verdict."""
+    visual = observe_chat_frame_visual(image, frame_index, timestamp)
+    features = visual["visual_features"]
+    bubbles = visual["bubbles"]
+    score = float(visual["chat_score"])
+    reasons: list[str] = []
+
+    left_count = int(features.get("left_bubble_count", 0))
+    right_count = int(features.get("right_bubble_count", 0))
+    bubble_count = int(features.get("bubble_count", 0))
+    has_green = bool(features.get("has_green_bubble"))
+
+    if left_count > 0 and right_count > 0 and bubble_count < 3 and not has_green:
+        score -= 0.25
+        reasons.append("weak_bilateral_without_green")
+    if features.get("has_repeated_card_rows"):
+        reasons.append("repeated_card_grid_layout")
+        score -= 0.20
+
+    if (bubble_count == 0 and score < 0.35
+            and not features.get("has_text_block_candidate")):
+        reasons.append("no_bubbles_low_visual_score")
+        verdict = "NON_CHAT"
+        score = max(0.0, min(1.0, score))
+        visual["chat_score"] = round(score, 4)
+        features["chat_score"] = visual["chat_score"]
+        visual["is_chat_frame"] = False
+        return {"verdict": verdict, "is_chat": False, "score": visual["chat_score"],
+                "reasons": reasons, "observation": visual}
+
+    if features.get("has_repeated_card_rows") and not has_green:
+        reasons.append("strong_card_grid_rejection")
+        verdict = "NON_CHAT"
+        score = max(0.0, min(1.0, score))
+        visual["chat_score"] = round(score, 4)
+        features["chat_score"] = visual["chat_score"]
+        visual["is_chat_frame"] = False
+        return {"verdict": verdict, "is_chat": False, "score": visual["chat_score"],
+                "reasons": reasons, "observation": visual}
+
+    score = max(0.0, min(1.0, score))
+    if not run_ocr_if_needed:
+        is_chat = score >= 0.55 and bubble_count >= 2
+        verdict = "CHAT" if is_chat else "UNCERTAIN"
+        reasons.append("visual_only_assessment")
+        visual["chat_score"] = round(score, 4)
+        features["chat_score"] = visual["chat_score"]
+        visual["is_chat_frame"] = is_chat
+        return {"verdict": verdict, "is_chat": is_chat, "score": visual["chat_score"],
+                "reasons": reasons, "observation": visual}
+
+    recognized = recognize_chat_frame(image, frame_index, timestamp)
+    messages = recognized.get("messages", [])
+    chat_messages = [message for message in messages
+                     if message.get("speaker_role") != "system"]
+    system_messages = [message for message in messages
+                       if message.get("speaker_role") == "system"]
+    valid_messages = [message for message in chat_messages
+                      if re.search(r"[A-Za-z0-9\u3400-\u9fff]",
+                                   str(message.get("text") or ""))]
+    date_separators = recognized.get("date_separators", [])
+
+    if len(valid_messages) >= 2:
+        score += 0.25
+        reasons.append("multiple_chat_messages")
+    elif len(valid_messages) == 1 and (system_messages or date_separators or bubble_count >= 2):
+        score += 0.15
+        reasons.append("single_message_with_context")
+    elif not valid_messages and not system_messages:
+        score -= 0.45
+        reasons.append("no_valid_chat_messages_after_ocr")
+
+    score = round(max(0.0, min(1.0, score)), 4)
+    is_chat = score >= 0.60 and bool(valid_messages or system_messages)
+    verdict = "CHAT" if is_chat else "NON_CHAT" if score <= 0.35 else "UNCERTAIN"
+    recognized["chat_score"] = score
+    recognized["visual_features"]["chat_score"] = score
+    recognized["is_chat_frame"] = is_chat
+    return {"verdict": verdict, "is_chat": is_chat, "score": score,
+            "reasons": reasons, "observation": recognized}

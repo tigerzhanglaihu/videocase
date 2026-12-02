@@ -25,7 +25,7 @@ from business.chat_frame_filter import (
     merge_bidirectional_keyframes,
 )
 from utils.chat_frame import read_image
-from utils.chat_recognition import recognize_chat_frame
+from utils.chat_recognition import observe_chat_frame_visual
 from utils.ocr_frame import is_chat_observation
 
 
@@ -56,7 +56,7 @@ def _legacy_bidirectional_filter(input_dir: Path) -> list[str]:
                 logger.warning("frame={} unreadable=True decision=drop", image_path.name)
                 continue
             frame_index, timestamp = _frame_identity(image_path, order_index)
-            observation = recognize_chat_frame(image, frame_index, timestamp)
+            observation = observe_chat_frame_visual(image, frame_index, timestamp)
             if not is_chat_observation(observation, image.shape, source=image_path.name):
                 logger.info("frame={} chat=False messages={} decision=drop",
                             image_path.name, len(observation.get("messages", [])))

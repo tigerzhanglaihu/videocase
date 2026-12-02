@@ -31,7 +31,7 @@ def register_vision_classifier(classifier: VisionClassifier) -> None:
 def classify_video_frames(frames: list[tuple[int, float, Any]], min_confidence: float = 0.75
                           ) -> tuple[Classification, dict[int, dict[str, Any]]]:
     """OCR preflight frames until a strict-majority CHAT decision is reached."""
-    from utils.chat_recognition import recognize_chat_frame
+    from utils.chat_recognition import observe_chat_frame_visual, recognize_chat_frame
     from utils.ocr_frame import is_chat_observation
 
     observations: dict[int, dict[str, Any]] = {}
@@ -39,10 +39,13 @@ def classify_video_frames(frames: list[tuple[int, float, Any]], min_confidence: 
     required_chat_frames = len(frames) // 2 + 1
 
     for frame_index, timestamp, frame in frames:
-        observation = recognize_chat_frame(frame, frame_index, timestamp)
-        observations[frame_index] = observation
-        if is_chat_observation(observation, frame.shape):
+        visual_observation = observe_chat_frame_visual(frame, frame_index, timestamp)
+        if is_chat_observation(visual_observation, frame.shape):
+            observation = recognize_chat_frame(frame, frame_index, timestamp)
+            observations[frame_index] = observation
             chat_observations.append(observation)
+        else:
+            observations[frame_index] = visual_observation
         if len(chat_observations) >= required_chat_frames:
             confidence = max(float(message.get("confidence") or 0.0)
                              for obs in chat_observations for message in obs["messages"])

@@ -2,27 +2,26 @@
 
 from __future__ import annotations
 
+import json
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from business.chat_frame_filter import (
-    filter_chat_keyframes_forward,
-    filter_chat_keyframes_reverse,
-    merge_bidirectional_keyframes,
-)
+from business.chat_frame_filter import filter_chat_keyframes_bidirectional
 from business.classifier_frames import extract_classifier_frames
+from business.chat_summary import chat_know_main
 from utils.align import align_chat_observations
 from utils.chat_recognition import recognize_chat_frame
 from utils.classifier import Classification
-from utils.config import load_profile
+from utils.config import CHAT_IMAGE_MERGE_CONFIG, load_profile
 from utils.extractor import inspect_video, iter_sampled_frames
 from utils.frame_analyzer import analyze_frames
 from utils.keyframe_selector import choose_supplement_frames, select_keyframes
 from utils.conversation_reconstructor import reconstruct_with_details
-from utils.long_image_merger import merge_keyframe_directory_to_long_images
+from utils.long_image_merger import merge_long_images
 from utils.run_artifacts import KeyframeRunLog
+from utils.video_ffmpeg import extract_coherent_keyframes_ffmpeg
 
 _PLATFORMS = {"WECHAT", "QQ", "TELEGRAM", "GENERIC"}
 
@@ -30,18 +29,18 @@ _PLATFORMS = {"WECHAT", "QQ", "TELEGRAM", "GENERIC"}
 def process_video(
     input_path: str | Path,
     platform: str | None = None,
-    debug: bool = False,
+    debugflag: bool = False,
     keyframe_experiment: bool = False,
     compare_keyframes: bool = False,
 ) -> dict[str, Any]:
-    """Classify and process a video using full OCR unless experiment mode is requested."""
+    """Classify a video, select chat keyframes, and return the OCR summary."""
     path = Path(input_path)
     _validate_input(path)
     run_log = KeyframeRunLog(path)
     classification: Classification | None = None
     try:
         video = inspect_video(path)
-        classification, classifier_frames, preflight_observations = extract_classifier_frames(
+        classification, classifier_frames, _preflight_observations = extract_classifier_frames(
             path, video, run_log
         )
         if classification.type == "CHAT" and platform:
@@ -50,16 +49,15 @@ def process_video(
                 raise ValueError(f"Unsupported chat platform: {selected_platform}")
             classification = replace(classification, platform=selected_platform)
         result = _new_result(path, video, classification, len(classifier_frames))
-        result["quality"]["ocr_frames"] = len(preflight_observations)
 
         if classification.type == "CHAT":
-            _generate_chat_frame_artifacts(
+            chat_result = _generate_chat_frame_artifacts(
                 path=path,
-                video=video,
                 platform=classification.platform,
-                preflight_frames=classifier_frames,
                 run_log=run_log,
+                debugflag=debugflag,
             )
+            _apply_chat_result(result, chat_result, classification.platform)
         else:
             result["processing"] = {
                 "status": "SKIPPED",
@@ -73,41 +71,73 @@ def process_video(
                        error_type=type(exc).__name__)
         raise
 
-'''
-
-'''
 def _generate_chat_frame_artifacts(
     *,
     path: Path,
-    video: dict[str, Any],
     platform: str,
-    preflight_frames: list[tuple[int, float, Any]],
     run_log: KeyframeRunLog,
-) -> None:
-    """Persist all configured samples and produce the five traceable stages."""
+    debugflag: bool,
+) -> dict[str, Any]:
+    """Extract coherent FFmpeg keyframes, filter them, and load the OCR summary."""
     profile = load_profile(platform)
     sample_fps = float(profile.get("sample_fps") or 0)
     if sample_fps <= 0:
         raise ValueError(f"平台 {platform} 的 sample_fps 必须为正数")
 
-    cached_frames = {index: frame for index, _, frame in preflight_frames}
-    for frame_index, timestamp, frame in iter_sampled_frames(
-        path, video, sample_fps, cached_frames
-    ):
-        run_log.save_frame("sampled", frame_index, timestamp, frame)
-
     frames_dir = run_log.stage_dir("frames")
+    extraction = extract_coherent_keyframes_ffmpeg(
+        video_path=str(path),
+        output_dir=str(frames_dir),
+        sample_fps=sample_fps,
+        debug=debugflag,
+    )
+    sampled_frame_count = extraction.processed_frames
+    keyframes_dir = run_log.stage_dir("keyframes")
+    keyframe_paths = filter_chat_keyframes_bidirectional(
+        frames_dir,
+        keyframes_dir,
+        scroll_type="all",
+        debug=debugflag,
+    )
+    long_image_summary = (
+        merge_long_images(
+            image_dir=keyframes_dir,
+            direction="down",
+            debug_flag=debugflag,
+            output_dir=run_log.stage_dir("long_images"),
+        )
+        if keyframe_paths and CHAT_IMAGE_MERGE_CONFIG.get("enabled", True) else None
+    )
+    summary_path = chat_know_main(
+        keyframes_dir,
+        output_json=run_log.stage_dir("summary") / "chat_summary.json",
+        debugflag=debugflag,
+    )
+    with summary_path.open("r", encoding="utf-8") as summary_file:
+        summary = json.load(summary_file)
+    if (
+        not isinstance(summary, dict)
+        or not isinstance(summary.get("frames"), list)
+        or not isinstance(summary.get("messages"), list)
+    ):
+        raise TypeError("聊天 OCR 汇总 JSON 格式无效")
 
-    '''
-       self.stage_directories = {
-            "frames": self.directory / "frames",
-            "forward_frames": self.directory / "forward_frames",
-            "reverse_frames": self.directory / "reverse_frames",
-            "keyframes": self.directory / "keyframes",
-            "summary": self.directory / "summary",
-        }
-        
-    '''
+    frame_records = summary["frames"]
+    messages = summary["messages"]
+    return {
+        "conversation": messages,
+        "observations": frame_records,
+        "quality": {
+            "sampled_frames": sampled_frame_count,
+            "ffmpeg_keyframes": extraction.saved_keyframes,
+            "ocr_frames": len(frame_records),
+            "keyframes": len(keyframe_paths),
+            "long_image_frames": (
+                long_image_summary["frame_count"] if long_image_summary else 0
+            ),
+            "message_count": len(messages),
+        },
+    }
 
 
 def _validate_input(path: Path) -> None:
@@ -130,7 +160,6 @@ def _new_result(
         "video": public_video,
         "classification": classification.to_dict(),
         "conversation": [],
-        "messages": [],
         "observations": [],
         "quality": {
             "classifier_frames": classifier_frame_count,
@@ -143,10 +172,10 @@ def _new_result(
 
 def _apply_chat_result(result: dict[str, Any], chat_result: dict[str, Any], platform: str) -> None:
     result["conversation"] = chat_result["conversation"]
-    result["messages"] = chat_result["conversation"]
     result["observations"] = chat_result["observations"]
     result["quality"].update(chat_result["quality"])
-    result["reconstruction"] = chat_result["reconstruction"]
+    if "reconstruction" in chat_result:
+        result["reconstruction"] = chat_result["reconstruction"]
     result["processing"] = {"status": "COMPLETED", "profile": platform}
 
 

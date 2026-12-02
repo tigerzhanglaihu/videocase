@@ -145,6 +145,42 @@ def find_nearest_message_boxes_in_image(
     return result
 
 
+def find_message_boxes_in_image(
+    image: np.ndarray,
+    *,
+    chat_top_ratio: float = 0.12,
+    chat_bottom_ratio: float = 0.88,
+    min_width: int = 35,
+    min_height: int = 18,
+    min_area: int = 300,
+    padding_y: int = 5,
+) -> list[dict[str, Any]]:
+    """Find all visible message bubbles and return padded full-width crop boxes."""
+    if not 0 <= chat_top_ratio < chat_bottom_ratio <= 1:
+        raise ValueError("chat_top_ratio/chat_bottom_ratio 配置无效")
+    if min_width < 1 or min_height < 1 or min_area < 1:
+        raise ValueError("消息框最小宽度、高度和面积必须为正数")
+    if padding_y < 0:
+        raise ValueError("padding_y 不能为负数")
+
+    height, width = image.shape[:2]
+    detections = _detect_message_box_candidates(
+        image,
+        chat_top_ratio=chat_top_ratio,
+        chat_bottom_ratio=chat_bottom_ratio,
+        min_width=min_width,
+        min_height=min_height,
+        min_area=min_area,
+        allow_bottom_clipped=True,
+    )
+    for detection in detections:
+        _, y1, _, y2 = detection["box"]
+        crop_y1 = max(0, y1 - padding_y)
+        crop_y2 = min(height, y2 + padding_y)
+        detection["box"] = (0, crop_y1, width, crop_y2)
+    return detections
+
+
 def _detect_message_box(
     image: np.ndarray,
     find_type: FindType,
@@ -174,6 +210,40 @@ def _detect_message_boxes(
     min_height: int,
     min_area: int,
 ) -> dict[FindType, dict[str, Any] | None]:
+    candidates = _detect_message_box_candidates(
+        image,
+        chat_top_ratio=chat_top_ratio,
+        chat_bottom_ratio=chat_bottom_ratio,
+        min_width=min_width,
+        min_height=min_height,
+        min_area=min_area,
+        allow_bottom_clipped=False,
+    )
+    if not candidates:
+        return {"bottom": None, "top": None}
+
+    targets = {
+        "bottom": max(candidates, key=lambda item: (item["box"][3], item["area"])),
+        "top": min(candidates, key=lambda item: (item["box"][1], -item["area"])),
+    }
+    return {
+        find_type: {
+            key: target[key] for key in ("box", "message_box", "color")
+        }
+        for find_type, target in targets.items()
+    }
+
+
+def _detect_message_box_candidates(
+    image: np.ndarray,
+    *,
+    chat_top_ratio: float,
+    chat_bottom_ratio: float,
+    min_width: int,
+    min_height: int,
+    min_area: int,
+    allow_bottom_clipped: bool,
+) -> list[dict[str, Any]]:
     height, width = image.shape[:2]
     hsv = cv2.cvtColor(image, cv2.COLOR_BGR2HSV)
     green_mask = cv2.inRange(
@@ -186,11 +256,20 @@ def _detect_message_boxes(
         np.array([0, 0, 242], dtype=np.uint8),
         np.array([180, 55, 255], dtype=np.uint8),
     )
+    orange_mask = cv2.inRange(
+        hsv,
+        np.array([5, 35, 150], dtype=np.uint8),
+        np.array([30, 255, 255], dtype=np.uint8),
+    )
 
     top = int(height * chat_top_ratio)
     bottom = int(height * chat_bottom_ratio)
     candidates: list[dict[str, Any]] = []
-    for color_name, source_mask in (("green", green_mask), ("white", white_mask)):
+    for color_name, source_mask in (
+        ("green", green_mask),
+        ("white", white_mask),
+        ("orange", orange_mask),
+    ):
         mask = source_mask.copy()
         mask[:top, :] = 0
         mask[bottom:, :] = 0
@@ -204,34 +283,18 @@ def _detect_message_boxes(
             y2 = y + box_height
             if box_width < min_width or box_height < min_height or area < min_area:
                 continue
-            # Ignore bubbles clipped by the chat viewport boundary.
-            if y <= top + 1 or y2 >= bottom - 1:
+            # Keep lower-edge candidates for full-width crops, whose padding
+            # can restore a few pixels removed by the viewport boundary.
+            if y <= top + 1 or (not allow_bottom_clipped and y2 >= bottom - 1):
                 continue
             candidates.append({
-                "x1": x,
-                "y1": y,
-                "x2": x + box_width,
-                "y2": y2,
+                "box": (0, y, width, y2),
+                "message_box": (x, y, x + box_width, y2),
                 "color": color_name,
                 "area": area,
             })
 
-    if not candidates:
-        return {"bottom": None, "top": None}
-
-    targets = {
-        "bottom": max(candidates, key=lambda item: (item["y2"], item["area"])),
-        "top": min(candidates, key=lambda item: (item["y1"], -item["area"])),
-    }
-    result: dict[FindType, dict[str, Any] | None] = {"bottom": None, "top": None}
-    for find_type, target in targets.items():
-        y1, y2 = target["y1"], target["y2"]
-        result[find_type] = {
-            "box": (0, y1, width, y2),
-            "message_box": (target["x1"], y1, target["x2"], y2),
-            "color": target["color"],
-        }
-    return result
+    return candidates
 
 
 if __name__ == "__main__":
