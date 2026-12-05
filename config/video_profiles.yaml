@@ -1,0 +1,43 @@
+GENERIC:
+  sample_fps: 10
+  content_region: null
+  fixed_top_region: null
+  fixed_bottom_region: null
+  bubble_colors: []
+  alignment:
+    min_matches: 2
+    max_x_delta: 24
+    max_width_delta: 30
+
+WECHAT:
+  sample_fps: 10
+  content_region: null
+  fixed_top_region: null
+  fixed_bottom_region: null
+  bubble_colors: []
+  alignment:
+    min_matches: 2
+    max_x_delta: 24
+    max_width_delta: 30
+
+QQ:
+  sample_fps: 10
+  content_region: null
+  fixed_top_region: null
+  fixed_bottom_region: null
+  bubble_colors: []
+  alignment:
+    min_matches: 2
+    max_x_delta: 24
+    max_width_delta: 30
+
+TELEGRAM:
+  sample_fps: 10
+  content_region: null
+  fixed_top_region: null
+  fixed_bottom_region: null
+  bubble_colors: []
+  alignment:
+    min_matches: 2
+    max_x_delta: 24
+    max_width_delta: 30

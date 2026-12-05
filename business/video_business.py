@@ -12,6 +12,7 @@ from business.chat_frame_filter import filter_chat_keyframes_bidirectional
 from business.classifier_frames import extract_classifier_frames
 from business.chat_summary import chat_know_main
 from utils.align import align_chat_observations
+from utils.chat_frame import read_image, save_image
 from utils.chat_recognition import recognize_chat_frame
 from utils.classifier import Classification
 from utils.config import CHAT_IMAGE_MERGE_CONFIG, load_profile
@@ -20,6 +21,7 @@ from utils.frame_analyzer import analyze_frames
 from utils.keyframe_selector import choose_supplement_frames, select_keyframes
 from utils.conversation_reconstructor import reconstruct_with_details
 from utils.long_image_merger import merge_long_images
+from utils.merge_long_bidirectional import merge_frames_bidirectional
 from utils.run_artifacts import KeyframeRunLog
 from utils.video_ffmpeg import extract_coherent_keyframes_ffmpeg
 
@@ -99,19 +101,27 @@ def _generate_chat_frame_artifacts(
         scroll_type="all",
         debug=debugflag,
     )
-    long_image_summary = (
-        merge_long_images(
+    long_image_summary = None
+    bidirectional_image_path: Path | None = None
+    break_ys: list[int] = []
+    if keyframe_paths and CHAT_IMAGE_MERGE_CONFIG.get("enabled", True):
+        long_image_dir = run_log.stage_dir("long_images")
+        long_image_summary = merge_long_images(
             image_dir=keyframes_dir,
             direction="down",
             debug_flag=debugflag,
-            output_dir=run_log.stage_dir("long_images"),
+            output_dir=long_image_dir,
         )
-        if keyframe_paths and CHAT_IMAGE_MERGE_CONFIG.get("enabled", True) else None
-    )
+        keyframe_images = [read_image(frame_path) for frame_path in keyframe_paths]
+        merged_image, break_ys = merge_frames_bidirectional(keyframe_images)
+        bidirectional_image_path = long_image_dir / "merged_long_bidirectional.jpg"
+        save_image(merged_image, bidirectional_image_path)
     summary_path = chat_know_main(
         keyframes_dir,
         output_json=run_log.stage_dir("summary") / "chat_summary.json",
         debugflag=debugflag,
+        merged_image_path=bidirectional_image_path,
+        break_ys=break_ys,
     )
     with summary_path.open("r", encoding="utf-8") as summary_file:
         summary = json.load(summary_file)
@@ -135,6 +145,7 @@ def _generate_chat_frame_artifacts(
             "long_image_frames": (
                 long_image_summary["frame_count"] if long_image_summary else 0
             ),
+            "long_image_breaks": len(break_ys),
             "message_count": len(messages),
         },
     }

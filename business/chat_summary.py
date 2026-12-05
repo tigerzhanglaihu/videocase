@@ -214,8 +214,10 @@ def chat_know_main(
     output_json: str | Path | None = None,
     reference_date: date | None = None,
     debugflag: bool = False,
+    merged_image_path: str | Path | None = None,
+    break_ys: list[int] | None = None,
 ) -> Path:
-    """识别目录中的聊天截图，去重后保存包含帧结果和消息的 JSON。"""
+    """OCR screenshots and optionally use a merged long image for the conversation."""
     img_folder = Path(img_folder)
     # 常见图片后缀，按需增删
     exts = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
@@ -252,9 +254,25 @@ def chat_know_main(
         reference_date=reference_date,
         debug=debugflag,
     )
-    messages = rebuild_chat_messages(frame_records)
-    for message in messages:
-        _apply_time_correction(message, corrections, debug=debugflag)
+    merged_record: dict[str, Any] | None = None
+    if merged_image_path is None:
+        messages = rebuild_chat_messages(frame_records)
+        for message in messages:
+            _apply_time_correction(message, corrections, debug=debugflag)
+    else:
+        merged_record = ocr_Chat.parse_chat_paddle27(
+            str(merged_image_path),
+            reference_date=reference_date,
+            debug=debugflag,
+            break_ys=break_ys,
+        )
+        merged_record["break_ys"] = list(break_ys or [])
+        messages = merged_record["messages"]
+        source = merged_record.get("source") or {}
+        for message in messages:
+            message["source_file"] = source.get("file_name", "")
+            message["frame_index"] = source.get("frame_index")
+            message["timestamp_seconds"] = source.get("timestamp_seconds")
     if debugflag:
         print(f"OCR 去重完成：{len(frame_records)} 张图片，保留 {len(messages)} 条消息")
     _apply_time_corrections_to_frames(
@@ -269,6 +287,12 @@ def chat_know_main(
         "frames": frame_records,
         "messages": messages,
     }
+    if merged_record is not None:
+        payload["merged_long_image"] = {
+            "source": merged_record.get("source"),
+            "break_ys": merged_record.get("break_ys", []),
+            "time_separators": merged_record.get("time_separators", []),
+        }
     with output_path.open("w", encoding="utf-8") as f:
         json.dump(payload, f, ensure_ascii=False, indent=2)
         f.write("\n")

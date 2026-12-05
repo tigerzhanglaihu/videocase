@@ -3,20 +3,13 @@
 from __future__ import annotations
 
 import re
-from functools import lru_cache
 from statistics import mean
 from typing import Any
 
 import cv2
 import numpy as np
+from utils.paddleocr_main import _run_ocr
 from utils.message_time import is_date_separator
-
-
-@lru_cache(maxsize=1)
-def _ocr_engine():
-    from paddleocr import PaddleOCR
-
-    return PaddleOCR(use_angle_cls=True, lang="ch", show_log=False)
 
 
 def _overlap(a: list[int], b: list[int]) -> int:
@@ -186,20 +179,16 @@ def observe_chat_frame_visual(
 
 
 def _ocr_lines(image: np.ndarray) -> list[dict[str, Any]]:
-    raw = _ocr_engine().ocr(image, cls=True)
+    items = _run_ocr(image)
     lines = []
-    for page in raw or []:
-        for item in page or []:
-            if not item or len(item) < 2 or not item[1]:
-                continue
-            text = str(item[1][0]).strip()
-            if not text:
-                continue
-            points = item[0]
-            xs = [float(point[0]) for point in points]
-            ys = [float(point[1]) for point in points]
-            lines.append({"text": text, "confidence": float(item[1][1]),
-                          "bbox": [int(min(xs)), int(min(ys)), int(max(xs) - min(xs)), int(max(ys) - min(ys))]})
+    for box, text, confidence in items:
+        xs = [float(point[0]) for point in box]
+        ys = [float(point[1]) for point in box]
+        lines.append({
+            "text": text,
+            "confidence": float(confidence) if confidence is not None else 0.0,
+            "bbox": [int(min(xs)), int(min(ys)), int(max(xs) - min(xs)), int(max(ys) - min(ys))],
+        })
     return sorted(lines, key=lambda item: (item["bbox"][1], item["bbox"][0]))
 
 

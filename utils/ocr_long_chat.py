@@ -4,9 +4,9 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 import cv2
 import numpy as np
-from paddleocr import PaddleOCR
 from utils.chatbox import find_message_boxes_in_image
-from utils.chat_frame import save_image
+from utils.chat_frame import read_image, save_image
+from utils.paddleocr_main import run_ocr_raw
 from utils.wechat_message_rules import (
     is_wechat_fixed_message,
     normalize_wechat_fixed_message,
@@ -1114,9 +1114,10 @@ def parse_chat_paddle27(
     针对聊天长图（以及普通单屏截图）的顺序 OCR 解析函数。
     参数与返回结构与 ocr_Chat.parse_chat_paddle27 保持一致。
     """
-    img = cv2.imread(image_path)
-    if img is None:
-        raise FileNotFoundError(f"无法读取图片: {image_path}")
+    try:
+        img = read_image(image_path)
+    except ValueError as exc:
+        raise FileNotFoundError(f"无法读取图片: {image_path}") from exc
 
     height, width, _ = img.shape
     file_name = Path(image_path).name
@@ -1179,11 +1180,10 @@ def parse_chat_paddle27(
         "timestamp_seconds": timestamp_seconds,
     }
 
-    ocr = PaddleOCR(lang="ch", cls=False)
     raw_slice_items: List[Dict[str, Any]] = []
     for slice_index, (y_start, y_end) in enumerate(windows):
         slice_img = img[y_start:y_end, :]
-        result = ocr.ocr(slice_img, cls=False)
+        result = run_ocr_raw(slice_img, cls=True)
         for page_index, page in enumerate(result or []):
             if not page:
                 if debug:

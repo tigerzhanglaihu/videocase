@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import mimetypes
 from datetime import datetime
+from functools import lru_cache
+import threading
 from typing import Any
 
 import cv2
@@ -9,6 +11,8 @@ import numpy as np
 
 MAX_OCR_IMAGE_EDGE = 2400
 PIPELINE_VERSION = 3
+_OCR_LOCK = threading.RLock()
+_OCR_ENGINE: Any = None
 
 
 class FileExtractionError(RuntimeError):
@@ -32,12 +36,29 @@ def _box_sort_key(box: Any) -> tuple[float, float]:
     return float(points[:, 1].min()), float(points[:, 0].min())
 
 
-def _get_paddle_ocr():
-    try:
-        from paddleocr import PaddleOCR  # type: ignore
-    except Exception as exc:
-        raise FileExtractionError("ocr_failed", "PaddleOCR engine is not available") from exc
-    return PaddleOCR(use_angle_cls=True, lang="ch", show_log=False)
+@lru_cache(maxsize=1)
+def get_paddle_ocr():
+    """Return the process-wide PaddleOCR instance, creating it only once."""
+    global _OCR_ENGINE
+    with _OCR_LOCK:
+        if _OCR_ENGINE is not None:
+            return _OCR_ENGINE
+        try:
+            from paddleocr import PaddleOCR  # type: ignore
+        except Exception as exc:
+            raise FileExtractionError("ocr_failed", "PaddleOCR engine is not available") from exc
+        try:
+            _OCR_ENGINE = PaddleOCR(
+                use_angle_cls=True,
+                lang="ch",
+                show_log=False,
+                # Preserve the short edge of tall chat screenshots for detection.
+                det_limit_type="min",
+                det_limit_side_len=640,
+            )
+        except Exception as exc:
+            raise FileExtractionError("ocr_failed", "PaddleOCR engine could not be initialized") from exc
+        return _OCR_ENGINE
 
 def _now_timestamp() -> str:
     return datetime.now().strftime("%Y%m%d_%H%M%S")
@@ -114,9 +135,22 @@ def _run_ocr(
         FileExtractionError: ``ocr_failed`` if the engine cannot be created or
             inference raises.
     """
-    ocr = _get_paddle_ocr() if engine is None else engine
+    return _normalize_ocr_result(run_ocr_raw(image_or_path, cls=True, engine=engine))
+
+
+def run_ocr_raw(
+    image_or_path: str | np.ndarray,
+    *,
+    cls: bool = True,
+    engine: Any = None,
+) -> Any:
+    """Run PaddleOCR under the process-wide lock and return its native result."""
     try:
-        return _normalize_ocr_result(ocr.ocr(image_or_path, cls=True))
+        with _OCR_LOCK:
+            ocr = get_paddle_ocr() if engine is None else engine
+            return ocr.ocr(image_or_path, cls=cls)
+    except FileExtractionError:
+        raise
     except Exception as exc:
         raise FileExtractionError("ocr_failed", f"OCR failed: {exc}") from exc
 

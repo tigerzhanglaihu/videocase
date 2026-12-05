@@ -3,9 +3,9 @@ from pathlib import Path
 import re
 from typing import Any, Dict, List, Optional, Tuple
 import cv2
-from paddleocr import PaddleOCR
 from utils.chatbox import find_message_boxes_in_image
-from utils.chat_frame import save_image
+from utils.chat_frame import read_image, save_image
+from utils.paddleocr_main import run_ocr_raw
 from utils.wechat_message_rules import (
     is_wechat_fixed_message,
     normalize_wechat_fixed_message,
@@ -302,12 +302,12 @@ def parse_timestamp_text(
 def merge_transfer_cards(
     body_items: List[Dict[str, Any]],
     width: int,
-    height: int,
+    ref_height: int,
 ) -> List[Dict[str, Any]]:
     """合并金额及其附近的转账状态/类型 OCR 行。"""
     merged: List[Dict[str, Any]] = []
     used = set()
-    max_dy = 0.10 * height
+    max_dy = 0.10 * ref_height
     max_dx = 0.22 * width
 
     for i, item in enumerate(body_items):
@@ -366,9 +366,13 @@ def merge_transfer_cards(
 def detect_media_bubbles(
     img: Any,
     items: List[Dict[str, Any]],
+    *,
+    ref_height: int,
+    top_margin_y: float,
+    bottom_cutoff_y: float,
 ) -> List[Dict[str, Any]]:
     """Detect likely rectangular image/video thumbnails and retain their bounds."""
-    height, width = img.shape[:2]
+    _, width = img.shape[:2]
     gray = cv2.cvtColor(img, cv2.COLOR_BGR2GRAY)
     edges = cv2.Canny(gray, 50, 150)
     closed = cv2.morphologyEx(
@@ -382,13 +386,13 @@ def detect_media_bubbles(
 
     media_items: List[Dict[str, Any]] = []
     min_w, max_w = 0.15 * width, 0.55 * width
-    min_h, max_h = 0.08 * height, 0.42 * height
+    min_h, max_h = 0.08 * ref_height, 0.42 * ref_height
     for contour in contours:
         x, y, box_w, box_h = cv2.boundingRect(contour)
         if not (min_w <= box_w <= max_w and min_h <= box_h <= max_h):
             continue
         cy = y + box_h / 2.0
-        if not (HEADER_MAX_Y_RATIO * height < cy < 0.88 * height):
+        if not (top_margin_y < cy < bottom_cutoff_y):
             continue
 
         cx = x + box_w / 2.0
@@ -417,7 +421,7 @@ def detect_media_bubbles(
         duplicate = next((
             media for media in media_items
             if abs(media["cx"] - cx) < 0.08 * width
-            and abs(media["cy"] - cy) < 0.06 * height
+            and abs(media["cy"] - cy) < 0.06 * ref_height
         ), None)
         if duplicate:
             old_area = (duplicate["bbox"][2] - duplicate["bbox"][0]) * (
@@ -451,6 +455,7 @@ def assign_send_times(
     edge_detections: Optional[Dict[str, Optional[Dict[str, Any]]]] = None,
     bubble_detections: Optional[List[Dict[str, Any]]] = None,
     image_height: Optional[int] = None,
+    break_ys: Optional[List[int]] = None,
     debug: bool = False,
     debug_file: str = "",
 ) -> List[Dict[str, Any]]:
@@ -461,8 +466,13 @@ def assign_send_times(
     """
     current_time: Optional[str] = None
     messages: List[Dict[str, Any]] = []
+    sorted_breaks = sorted(set(break_ys or []))
+    break_index = 0
 
     for it in raw_items:
+        while break_index < len(sorted_breaks) and it["cy"] >= sorted_breaks[break_index]:
+            current_time = None
+            break_index += 1
         text = it["text"]
         cx = it["cx"]
 
@@ -554,6 +564,9 @@ def assign_send_times(
         message = {
             "sender": sender,
             "timestamp": current_time if current_time is not None else FALLBACK_TIME_LABEL,
+            "message_time": current_time,
+            "time_status": "RECOGNIZED" if current_time is not None else "UNKNOWN",
+            "time_source": "date_separator" if current_time is not None else None,
             "content": text,
             "position": position,
             "msg_type": msg_type,
@@ -636,15 +649,21 @@ def parse_chat_paddle27(
     image_path: str,
     reference_date: Optional[date] = None,
     debug: bool = False,
+    break_ys: Optional[List[int]] = None,
 ) -> Dict[str, Any]:
-    img = cv2.imread(image_path)
-    if img is None:
-        raise FileNotFoundError(f"无法读取图片: {image_path}")
+    try:
+        img = read_image(image_path)
+    except ValueError as exc:
+        raise FileNotFoundError(f"无法读取图片: {image_path}") from exc
 
+    height, width, _ = img.shape
+    ref_height = min(height, int(round(width * 2.2)))
+    top_margin_y = HEADER_MAX_Y_RATIO * ref_height
+    bottom_cutoff_y = height - 0.10 * ref_height
     bubble_detections = find_message_boxes_in_image(
         img,
-        chat_top_ratio=0.10,
-        chat_bottom_ratio=0.90,
+        chat_top_ratio=(0.08 * ref_height) / height,
+        chat_bottom_ratio=1.0 - (0.08 * ref_height) / height,
         padding_y=MESSAGE_POSITION_PADDING_Y,
     )
     if debug:
@@ -652,7 +671,6 @@ def parse_chat_paddle27(
         debug_path = source_path.with_name(
             f"{source_path.stem}_debug{source_path.suffix or '.jpg'}"
         )
-    height, width, _ = img.shape
     file_name = Path(image_path).name
     if debug:
         for bubble_id, detection in enumerate(bubble_detections):
@@ -671,8 +689,7 @@ def parse_chat_paddle27(
         "frame_index": frame_index,
         "timestamp_seconds": timestamp_seconds,
     }
-    ocr = PaddleOCR(lang="ch", cls=False)
-    result = ocr.ocr(image_path, cls=False)
+    result = run_ocr_raw(img, cls=True)
 
     items: List[Dict[str, Any]] = []
     for page_index, page in enumerate(result or []):
@@ -719,7 +736,7 @@ def parse_chat_paddle27(
     # 1. 接收人（顶部标题栏居中）
     header_items = [
         it for it in items
-        if HEADER_MIN_Y_RATIO * height <= it["cy"] <= HEADER_MAX_Y_RATIO * height
+        if HEADER_MIN_Y_RATIO * ref_height <= it["cy"] <= HEADER_MAX_Y_RATIO * ref_height
         and 0.30 * width <= it["cx"] <= 0.70 * width
     ]
     receiver_candidates = [
@@ -739,14 +756,14 @@ def parse_chat_paddle27(
         )
 
     # 2. 过滤顶部状态栏与底部输入栏，按垂直坐标从上到下排序
-    body_min_y = BODY_MIN_Y_RATIO * height
+    body_min_y = BODY_MIN_Y_RATIO * ref_height
     if receiver_item is not None:
         body_min_y = max(body_min_y, receiver_item["cy"] + 12.0)
     has_receiver_anchor = receiver_item is not None
     time_separator_items = []
     for item in items:
         parsed_time = parse_timestamp_text(item["text"], reference_date=reference_date)
-        in_vertical_range = 0.07 * height < item["cy"] < 0.90 * height
+        in_vertical_range = 0.06 * ref_height < item["cy"] < bottom_cutoff_y
         centered = abs(item["cx"] - width / 2) <= width * 0.20
         overlaps_bubble = _overlaps_message_bubble(item, bubble_detections)
         is_time_separator = (
@@ -781,13 +798,13 @@ def parse_chat_paddle27(
             (it["cy"] > body_min_y or id(it) in time_separator_item_ids)
             and (
                 has_receiver_anchor
-                or it["cy"] > HEADER_MAX_Y_RATIO * height
+                or it["cy"] > top_margin_y
                 or is_wechat_fixed_message(it["text"])
                 or _overlaps_message_bubble(it, bubble_detections)
                 or id(it) in time_separator_item_ids
             )
             and (
-                it["cy"] < 0.90 * height
+                it["cy"] < bottom_cutoff_y
                 or _overlaps_message_bubble(it, bubble_detections)
                 or id(it) in time_separator_item_ids
             )
@@ -800,7 +817,13 @@ def parse_chat_paddle27(
             f"[OCR BODY] file={file_name} body_min_y={body_min_y:.1f} "
             f"items={[(it['text'], round(it['cy'], 1)) for it in body_items]!r}"
         )
-    media_items = detect_media_bubbles(img, items)
+    media_items = detect_media_bubbles(
+        img,
+        items,
+        ref_height=ref_height,
+        top_margin_y=top_margin_y,
+        bottom_cutoff_y=bottom_cutoff_y,
+    )
     for media in media_items:
         x1, y1, x2, y2 = media["bbox"]
         body_items = [
@@ -809,7 +832,7 @@ def parse_chat_paddle27(
         ]
     body_items.extend(media_items)
     body_items.sort(key=lambda x: x["cy"])
-    body_items = merge_transfer_cards(body_items, width, height)
+    body_items = merge_transfer_cards(body_items, width, ref_height)
 
     time_separators = [
         {"text": item["text"], "position": item_position(item)}
@@ -829,6 +852,7 @@ def parse_chat_paddle27(
         receiver=receiver,
         bubble_detections=bubble_detections,
         image_height=height,
+        break_ys=break_ys,
         debug=debug,
         debug_file=file_name,
     )
@@ -890,7 +914,7 @@ if __name__ == "__main__":
             content = message.get("content", "")
             print(f"[{timestamp}] {sender}: {content}")
     '''
-    img_path = Path(r"F:\video_ocr\artifacts\testmerg\test_output\merged_long.jpg")
+    img_path = Path(r"F:\video_ocr\artifacts\middle.jpg")
     res = parse_chat_paddle27(str(img_path), debug=True)
 
     for message in res.get("messages", []):
