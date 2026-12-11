@@ -3,25 +3,30 @@
 from __future__ import annotations
 
 import json
+import re
+import shutil
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
 from typing import Any
 
-from business.chat_frame_filter import filter_chat_keyframes_bidirectional
-from business.classifier_frames import extract_classifier_frames
-from business.chat_summary import chat_know_main
-from utils.align import align_chat_observations
-from utils.chat_frame import read_image, save_image
+from business.classifier_frames import classify_video
+from utils.chat_frame import read_image
 from utils.chat_recognition import recognize_chat_frame
 from utils.classifier import Classification
-from utils.config import CHAT_IMAGE_MERGE_CONFIG, load_profile
-from utils.extractor import inspect_video, iter_sampled_frames
-from utils.frame_analyzer import analyze_frames
-from utils.keyframe_selector import choose_supplement_frames, select_keyframes
-from utils.conversation_reconstructor import reconstruct_with_details
-from utils.long_image_merger import merge_long_images
-from utils.merge_long_bidirectional import merge_frames_bidirectional
+from utils.frame_sort import frame_file_sort_key
+from utilsBk.config import load_profile
+from utilsBk.extractor import inspect_video, iter_sampled_frames
+from utils.filter_chat_keyframes import (
+    filter_chat_keyframes_bidirectional as filter_directional_keyframes,
+    is_blurry,
+    is_chat_observation,
+    observe_chat_frame_visual,
+)
+from utils.image_dedup import filter_similar_images
+from utils.merge_long_image import merge_chat_images
+from utils.ocr_long_chat import parse_chat_paddle27
+from utils.chat_message_fusion import reconcile_chat_messages
 from utils.run_artifacts import KeyframeRunLog
 from utils.video_ffmpeg import extract_coherent_keyframes_ffmpeg
 
@@ -32,8 +37,6 @@ def process_video(
     input_path: str | Path,
     platform: str | None = None,
     debugflag: bool = False,
-    keyframe_experiment: bool = False,
-    compare_keyframes: bool = False,
 ) -> dict[str, Any]:
     """Classify a video, select chat keyframes, and return the OCR summary."""
     path = Path(input_path)
@@ -42,20 +45,22 @@ def process_video(
     classification: Classification | None = None
     try:
         video = inspect_video(path)
-        classification, classifier_frames, _preflight_observations = extract_classifier_frames(
-            path, video, run_log
-        )
+        classification = classify_video(str(path), debug=debugflag)
         if classification.type == "CHAT" and platform:
             selected_platform = platform.upper()
             if selected_platform not in _PLATFORMS:
                 raise ValueError(f"Unsupported chat platform: {selected_platform}")
             classification = replace(classification, platform=selected_platform)
-        result = _new_result(path, video, classification, len(classifier_frames))
+        frame_count = int(video.get("frame_count") or 0)
+        classifier_frame_count = min(3, frame_count) if frame_count > 0 else 3
+        result = _new_result(path, video, classification, classifier_frame_count)
 
         if classification.type == "CHAT":
             chat_result = _generate_chat_frame_artifacts(
                 path=path,
                 platform=classification.platform,
+                chat_top_ratio=classification.chat_top_ratio,
+                search_bottom_ratio=classification.search_bottom_ratio,
                 run_log=run_log,
                 debugflag=debugflag,
             )
@@ -77,6 +82,8 @@ def _generate_chat_frame_artifacts(
     *,
     path: Path,
     platform: str,
+    chat_top_ratio: float | None,
+    search_bottom_ratio: float | None,
     run_log: KeyframeRunLog,
     debugflag: bool,
 ) -> dict[str, Any]:
@@ -94,61 +101,213 @@ def _generate_chat_frame_artifacts(
         debug=debugflag,
     )
     sampled_frame_count = extraction.processed_frames
-    keyframes_dir = run_log.stage_dir("keyframes")
-    keyframe_paths = filter_chat_keyframes_bidirectional(
-        frames_dir,
-        keyframes_dir,
-        scroll_type="all",
+    valid_frames_dir = run_log.stage_dir("valid_frames")
+    for index, frame_path in enumerate(sorted(frames_dir.iterdir(), key=frame_file_sort_key)):
+        if not frame_path.is_file():
+            continue
+        try:
+            image = read_image(frame_path)
+        except ValueError:
+            continue
+        if is_blurry(
+            image,
+            debug=debugflag,
+            frame_name=frame_path.name,
+        )["is_blurry"]:
+            continue
+        frame_index, timestamp = _frame_identity(frame_path, index)
+        observation = observe_chat_frame_visual(image, frame_index, timestamp)
+        if is_chat_observation(observation, image.shape, source=frame_path.name):
+            shutil.copy2(frame_path, valid_frames_dir / frame_path.name)
+
+    deduplicated_dir = run_log.stage_dir("deduplicated_frames")
+    dedup_summary = filter_similar_images(
+        valid_frames_dir,
+        deduplicated_dir,
+        similarity_threshold=0.95,
         debug=debugflag,
     )
-    long_image_summary = None
-    bidirectional_image_path: Path | None = None
-    break_ys: list[int] = []
-    if keyframe_paths and CHAT_IMAGE_MERGE_CONFIG.get("enabled", True):
-        long_image_dir = run_log.stage_dir("long_images")
-        long_image_summary = merge_long_images(
-            image_dir=keyframes_dir,
-            direction="down",
-            debug_flag=debugflag,
-            output_dir=long_image_dir,
-        )
-        keyframe_images = [read_image(frame_path) for frame_path in keyframe_paths]
-        merged_image, break_ys = merge_frames_bidirectional(keyframe_images)
-        bidirectional_image_path = long_image_dir / "merged_long_bidirectional.jpg"
-        save_image(merged_image, bidirectional_image_path)
-    summary_path = chat_know_main(
-        keyframes_dir,
-        output_json=run_log.stage_dir("summary") / "chat_summary.json",
-        debugflag=debugflag,
-        merged_image_path=bidirectional_image_path,
-        break_ys=break_ys,
-    )
-    with summary_path.open("r", encoding="utf-8") as summary_file:
-        summary = json.load(summary_file)
-    if (
-        not isinstance(summary, dict)
-        or not isinstance(summary.get("frames"), list)
-        or not isinstance(summary.get("messages"), list)
-    ):
-        raise TypeError("聊天 OCR 汇总 JSON 格式无效")
+    preprocessed_dir = run_log.stage_dir("preprocessed_frames")
+    for frame_path in sorted(deduplicated_dir.iterdir(), key=frame_file_sort_key):
+        if frame_path.is_file():
+            shutil.copy2(frame_path, preprocessed_dir / frame_path.name)
 
-    frame_records = summary["frames"]
-    messages = summary["messages"]
+    filter_bounds: dict[str, float] = {}
+    if chat_top_ratio is not None and search_bottom_ratio is not None:
+        filter_bounds = {
+            "chat_top_ratio": chat_top_ratio,
+            "search_bottom_ratio": search_bottom_ratio,
+        }
+
+    up_frames = filter_directional_keyframes(
+        preprocessed_dir,
+        run_log.stage_dir("forward_frames"),
+        scroll_type="up",
+        chat_frames_prevalidated=True,
+        **filter_bounds,
+        debug=debugflag,
+    )
+    down_frames = filter_directional_keyframes(
+        preprocessed_dir,
+        run_log.stage_dir("reverse_frames"),
+        scroll_type="down",
+        chat_frames_prevalidated=True,
+        **filter_bounds,
+        debug=debugflag,
+    )
+    if len(up_frames) > len(down_frames):
+        primary_frames, secondary_frames = up_frames, down_frames
+        primary_direction, secondary_direction = "up", "down"
+    else:
+        primary_frames, secondary_frames = down_frames, up_frames
+        primary_direction, secondary_direction = "down", "up"
+    primary_frames = sorted(primary_frames, key=frame_file_sort_key)
+    secondary_frames = sorted(secondary_frames, key=frame_file_sort_key)
+
+    primary_ocr: list[dict[str, Any]] = []
+    secondary_ocr: list[dict[str, Any]] = []
+    merge_summary: dict[str, Any] | None = None
+    long_image_dir = run_log.stage_dir("long_images")
+    if primary_frames:
+        merge_summary = merge_chat_images(
+            path=primary_frames[0].parent,
+            type=primary_direction,
+            merge_dir=long_image_dir,
+            debug=debugflag,
+        )
+        mappings_by_image = {
+            item["merged_image"]: item["sources"]
+            for item in merge_summary.get("source_mappings", [])
+        }
+        source_identity = {
+            frame_path.name: _frame_identity(frame_path, index)
+            for index, frame_path in enumerate(primary_frames)
+        }
+        for merged_path_string in merge_summary["merged_images"]:
+            merged_path = Path(merged_path_string)
+            record = parse_chat_paddle27(str(merged_path), debug=debugflag)
+            source = record.get("source") if isinstance(record.get("source"), dict) else {}
+            record["source"] = {
+                **source,
+                "sequence_role": "primary",
+                "direction": primary_direction,
+            }
+            source_ranges = mappings_by_image.get(merged_path.name, [])
+            range_times = [source_identity[item["source_file"]][1]
+                           for item in source_ranges
+                           if item.get("source_file") in source_identity]
+            record["source"].update({
+                "timestamp_start_seconds": min(range_times) if range_times else None,
+                "timestamp_end_seconds": max(range_times) if range_times else None,
+            })
+            for message in record.get("messages", []):
+                position = message.get("position")
+                center_y = (
+                    float(position[1]) + float(position[3]) / 2
+                    if isinstance(position, (list, tuple)) and len(position) >= 4
+                    else None
+                )
+                source_range = next((item for item in source_ranges
+                                     if center_y is not None
+                                     and item["y_start"] <= center_y < item["y_end"]), None)
+                if source_range is None:
+                    continue
+                source_name = source_range["source_file"]
+                frame_index, timestamp_seconds = source_identity.get(source_name, (None, None))
+                message.update({
+                    "source_file": source_name,
+                    "ocr_source_file": merged_path.name,
+                    "frame_index": frame_index,
+                    "timestamp_seconds": timestamp_seconds,
+                    "sequence_role": "primary",
+                    "direction": primary_direction,
+                })
+            primary_ocr.append(record)
+
+    for index, frame_path in enumerate(secondary_frames):
+        record = parse_chat_paddle27(str(frame_path), debug=debugflag)
+        source = record.get("source") if isinstance(record.get("source"), dict) else {}
+        frame_index, timestamp_seconds = _frame_identity(frame_path, index)
+        record["source"] = {
+            **source,
+            "frame_index": frame_index,
+            "timestamp_seconds": timestamp_seconds,
+            "sequence_role": "secondary",
+            "direction": secondary_direction,
+        }
+        for message in record.get("messages", []):
+            message.update({
+                "source_file": frame_path.name,
+                "ocr_source_file": frame_path.name,
+                "frame_index": frame_index,
+                "timestamp_seconds": timestamp_seconds,
+                "sequence_role": "secondary",
+                "direction": secondary_direction,
+            })
+        secondary_ocr.append(record)
+
+    frame_records = [*primary_ocr, *secondary_ocr]
+    mappings_by_image = {
+        item["merged_image"]: item["sources"]
+        for item in (merge_summary or {}).get("source_mappings", [])
+    }
+    messages = reconcile_chat_messages(
+        primary_ocr,
+        secondary_ocr,
+        source_mappings=mappings_by_image,
+        debug=debugflag,
+    )
+    summary_path = run_log.stage_dir("summary") / "chat_summary.json"
+    summary_path.write_text(
+        json.dumps({
+            "frame_count": len(frame_records),
+            "message_count": len(messages),
+            "frames": frame_records,
+            "messages": messages,
+            "sequence_selection": {
+                "up_count": len(up_frames),
+                "down_count": len(down_frames),
+                "primary_direction": primary_direction,
+                "secondary_direction": secondary_direction,
+            },
+            "primary_merge": ({
+                "direction": merge_summary["direction"],
+                "frame_count": merge_summary["summary"]["frame_count"],
+                "merged_frame_count": merge_summary["summary"]["merged_frame_count"],
+                "skipped_duplicate_count": merge_summary["summary"]["skipped_duplicate_count"],
+                "break_count": merge_summary["summary"]["break_count"],
+                "source_mappings": merge_summary["source_mappings"],
+            } if merge_summary else None),
+        }, ensure_ascii=False, indent=2) + "\n",
+        encoding="utf-8",
+    )
     return {
         "conversation": messages,
         "observations": frame_records,
         "quality": {
             "sampled_frames": sampled_frame_count,
             "ffmpeg_keyframes": extraction.saved_keyframes,
+            "preprocessed_chat_frames": int(dedup_summary["kept"]),
             "ocr_frames": len(frame_records),
-            "keyframes": len(keyframe_paths),
-            "long_image_frames": (
-                long_image_summary["frame_count"] if long_image_summary else 0
+            "up_keyframes": len(up_frames),
+            "down_keyframes": len(down_frames),
+            "keyframes": len(up_frames) + len(down_frames),
+            "primary_keyframes": len(primary_frames),
+            "secondary_keyframes": len(secondary_frames),
+            "long_images": len(merge_summary["merged_images"]) if merge_summary else 0,
+            "long_image_breaks": (
+                merge_summary["summary"]["break_count"] if merge_summary else 0
             ),
-            "long_image_breaks": len(break_ys),
             "message_count": len(messages),
         },
     }
+
+
+def _frame_identity(path: Path, fallback_index: int) -> tuple[int, float]:
+    match = re.fullmatch(r"frame_(\d+)_(\d+(?:\.\d+)?)s", path.stem)
+    if match:
+        return int(match.group(1)), float(match.group(2))
+    return fallback_index, 0.0
 
 
 def _validate_input(path: Path) -> None:
@@ -202,6 +361,11 @@ def _process_chat(
     keyframe_experiment: bool,
 ) -> dict[str, Any]:
     """Run one full-OCR or keyframe-experiment pass through the same reconstructor."""
+    from utilsBk.align import align_chat_observations
+    from utilsBk.conversation_reconstructor import reconstruct_with_details
+    from utilsBk.frame_analyzer import analyze_frames
+    from utilsBk.keyframe_selector import choose_supplement_frames, select_keyframes
+
     profile = load_profile(platform)
     cached_frames = {frame_index: frame for frame_index, _, frame in preflight_frames}
     preflight = deepcopy(preflight_observations)

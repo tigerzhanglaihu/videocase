@@ -30,6 +30,7 @@ from utils.chatbox import (
 )
 from utils.image_dedup import filter_similar_images
 from utils.ocr_frame import is_chat_observation
+from utils.frame_sort import frame_file_sort_key
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 FRAME_NAME_RE = re.compile(r"frame_(\d+)_(\d+(?:\.\d+)?)s$")
@@ -459,7 +460,7 @@ def _filter_chat_keyframes_directional(
         _copy_frame(candidate[0], target_dir, keyframes)
 
 
-    return sorted(keyframes, key=lambda path: _natural_sort_key(path.name))
+    return sorted(keyframes, key=frame_file_sort_key)
 
 
 def _prepare_filter(
@@ -476,7 +477,7 @@ def _prepare_filter(
     images = sorted(
         (path for path in source_dir.iterdir()
          if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS),
-        key=lambda path: _natural_sort_key(path.name),
+        key=frame_file_sort_key,
     )
     if not images:
         raise ValueError(f"目录中没有图片：{source_dir}")
@@ -537,7 +538,7 @@ def merge_bidirectional_keyframes(
         for path in folder.iterdir():
             if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS:
                 selected.setdefault(path.name.casefold(), path)
-    ordered = sorted(selected.values(), key=lambda path: _natural_sort_key(path.name))
+    ordered = sorted(selected.values(), key=frame_file_sort_key)
     return [_copy_frame(path, target, []) for path in ordered]
 
 
@@ -596,7 +597,7 @@ def filter_chat_keyframes_bidirectional(
         images = sorted(
             (path for path in deduplicated_dir.iterdir()
              if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS),
-            key=lambda path: _natural_sort_key(path.name),
+            key=frame_file_sort_key,
         )
         if not images:
             raise ValueError(f"目录中没有图片：{source_dir}")
@@ -695,20 +696,11 @@ def _copy_frame(image_path: Path, output_dir: Path, keyframes: list[Path]) -> Pa
     return output_path
 
 
-def _natural_sort_key(value: str) -> tuple[tuple[int, object], ...]:
-    return tuple(
-        (1, int(part)) if part.isdigit() else (0, part.casefold())
-        for part in re.split(r"(\d+)", value)
-    )
-
-
-
 if __name__ == "__main__":
     input_dir = Path(
-        r"F:\video_ocr\artifacts\keyframes\1a9d9ac108c782ffaaab5ba928e4039f\20261123_210223_395528_7f298a86\frames"
+        r"F:\video_ocr\artifacts\testocr\ffmpegvideotest1"
     )
     final_dir = Path(r"F:\video_ocr\artifacts\keyframes_final111")
-
     merged = filter_chat_keyframes_bidirectional(input_dir, final_dir, scroll_type='all',debug=True)
     print(f"merged={len(merged)}")
     print(f"final_dir={final_dir}")

@@ -5,15 +5,12 @@ from datetime import date
 from pathlib import Path
 from typing import Any
 
+from loguru import logger
+
 from utils import ocr_Chat
 from utils.chat_summary_rebuilder import rebuild_chat_messages
-from utils.message_time_correction import correct_message_timestamps
-
-
-_TIME_FIELDS = (
-    "timestamp_raw", "timestamp", "time_anchor", "time_precision", "time_source",
-)
-
+from utils.frame_sort import frame_file_sort_key
+from utils.chat_message_fusion import correct_ocr_record_timestamps
 
 def _time_corrections_by_source(
     records: list[dict[str, Any]],
@@ -21,71 +18,7 @@ def _time_corrections_by_source(
     debug: bool = False,
 ) -> dict[tuple[int, int], dict[str, Any]]:
     """Associate each frame's separator anchors with its OCR message records."""
-    events: list[dict[str, Any]] = []
-    for image_index, record in enumerate(records):
-        source = record.get("source") if isinstance(record.get("source"), dict) else {}
-        screenshot_id = source.get("file_name") or image_index
-        for anchor_index, anchor in enumerate(record.get("time_separators") or []):
-            if not isinstance(anchor, dict):
-                continue
-            position = anchor.get("position") or [0, 0, 0, 0]
-            try:
-                y = float(position[1])
-            except (TypeError, ValueError, IndexError):
-                y = float("inf")
-            events.append({
-                "type": "time",
-                "screenshot_id": screenshot_id,
-                "text": anchor.get("text"),
-                "position": position,
-                "_event_y": y,
-                "_screenshot_order": image_index,
-                "_event_order": anchor_index,
-            })
-
-        for message_index, raw_message in enumerate(record.get("messages") or []):
-            if not isinstance(raw_message, dict):
-                continue
-            position = raw_message.get("position") or [0, 0, 0, 0]
-            try:
-                y = float(position[1])
-            except (TypeError, ValueError, IndexError):
-                y = float("inf")
-            event = dict(raw_message)
-            event.update({
-                "type": "message",
-                "screenshot_id": screenshot_id,
-                # Existing OCR timestamps were inherited from separators; they
-                # are not message-owned raw timestamps and must not be reused.
-                "timestamp_raw": raw_message.get("timestamp_raw"),
-                "_correction_source": (image_index, message_index),
-                "_event_y": y,
-                "_screenshot_order": image_index,
-                "_event_order": message_index,
-            })
-            events.append(event)
-
-    events.sort(key=lambda event: (
-        event["_screenshot_order"], event["_event_y"],
-        0 if event["type"] == "time" else 1, event["_event_order"],
-    ))
-    if debug:
-        for event in events:
-            detail = event.get("text") if event["type"] == "time" else event.get("content")
-            print(
-                f"[TIME EVENT INPUT] screenshot={event['screenshot_id']!r} "
-                f"type={event['type']!r} y={event['_event_y']!r} "
-                f"text={str(detail or '')[:120]!r}"
-            )
-    corrected = correct_message_timestamps(
-        events,
-        reference_date=reference_date,
-        debug=debug,
-    )
-    return {
-        event["_correction_source"]: {field: event.get(field) for field in _TIME_FIELDS}
-        for event in corrected
-    }
+    return correct_ocr_record_timestamps(records, reference_date=reference_date, debug=debug)
 
 
 def _apply_time_correction(
@@ -157,6 +90,26 @@ def _apply_time_corrections_to_frames(
                 message.update(correction)
 
 
+def correct_merged_message_timestamps(
+    records: list[dict[str, Any]],
+    messages: list[dict[str, Any]],
+    reference_date: date | None = None,
+    debug: bool = False,
+) -> dict[tuple[int, int], dict[str, Any]]:
+    """Apply screenshot time-separator corrections to rebuilt messages.
+
+    Returns the per-source corrections so callers can also update frame records.
+    """
+    corrections = _time_corrections_by_source(
+        records,
+        reference_date=reference_date,
+        debug=debug,
+    )
+    for message in messages:
+        _apply_time_correction(message, corrections, debug=debug)
+    return corrections
+
+
 def merge_and_deduplicate_ocr_results(
     records: list[dict[str, Any]],
     window_size: int = 40,
@@ -168,14 +121,13 @@ def merge_and_deduplicate_ocr_results(
     合并相邻图片中的重复消息，并把相似度阈值传给受约束的 OCR 容错匹配。
     保留 window_size 参数以兼容已有调用方。
     """
-    corrections = _time_corrections_by_source(
+    merged_messages = rebuild_chat_messages(records, similarity_threshold=similarity_threshold)
+    correct_merged_message_timestamps(
         records,
+        merged_messages,
         reference_date=reference_date,
         debug=debugflag,
     )
-    merged_messages = rebuild_chat_messages(records, similarity_threshold=similarity_threshold)
-    for message in merged_messages:
-        _apply_time_correction(message, corrections, debug=debugflag)
     if debugflag:
         print(f"OCR 去重完成：{len(records)} 张图片，保留 {len(merged_messages)} 条消息")
     return merged_messages
@@ -192,7 +144,7 @@ def load_and_merge_json_dir(
         raise NotADirectoryError(f"JSON 目录不存在: {dir_path}")
 
     records: list[dict[str, Any]] = []
-    for path in sorted(dir_path.glob("*.json")):
+    for path in sorted(dir_path.glob("*.json"), key=frame_file_sort_key):
         with path.open("r", encoding="utf-8") as f:
             data = json.load(f)
             if isinstance(data, list):
@@ -233,7 +185,7 @@ def chat_know_main(
             and path.suffix.lower() in exts
             and not path.stem.lower().endswith("_debug")
         ),
-        key=lambda path: path.name.lower(),
+        key=frame_file_sort_key,
     )
     frame_records: list[dict[str, Any]] = []
 
@@ -249,17 +201,21 @@ def chat_know_main(
             raise TypeError(f"OCR 结果格式无效: {img_path.name}")
         frame_records.append(result)
 
-    corrections = _time_corrections_by_source(
-        frame_records,
-        reference_date=reference_date,
-        debug=debugflag,
-    )
     merged_record: dict[str, Any] | None = None
     if merged_image_path is None:
         messages = rebuild_chat_messages(frame_records)
-        for message in messages:
-            _apply_time_correction(message, corrections, debug=debugflag)
+        corrections = correct_merged_message_timestamps(
+            frame_records,
+            messages,
+            reference_date=reference_date,
+            debug=debugflag,
+        )
     else:
+        corrections = _time_corrections_by_source(
+            frame_records,
+            reference_date=reference_date,
+            debug=debugflag,
+        )
         merged_record = ocr_Chat.parse_chat_paddle27(
             str(merged_image_path),
             reference_date=reference_date,
@@ -324,6 +280,32 @@ def print_conversation_json(json_path: str | Path) -> None:
         sender = message.get("sender") or "未识别"
         content = message.get("content") or ""
         print(f"[{timestamp}] {sender}: {content}")
+
+
+def log_conversation_json(json_path: str | Path) -> None:
+    """Read a result JSON and emit each message as a Loguru INFO record."""
+    path = Path(json_path)
+    with path.open("r", encoding="utf-8") as json_file:
+        data = json.load(json_file)
+
+    if not isinstance(data, dict):
+        raise TypeError(f"对话 JSON 顶层必须是对象: {path}")
+    if "conversation" in data:
+        conversation = data["conversation"]
+    elif "messages" in data:
+        conversation = data["messages"]
+    else:
+        raise ValueError(f"JSON 中没有 conversation 或 messages 列表: {path}")
+    if not isinstance(conversation, list):
+        raise TypeError(f"conversation/messages 必须是列表: {path}")
+
+    for index, message in enumerate(conversation):
+        if not isinstance(message, dict):
+            raise TypeError(f"第 {index} 条对话必须是对象: {path}")
+        timestamp = message.get("timestamp") or ocr_Chat.FALLBACK_TIME_LABEL
+        sender = message.get("sender") or "未识别"
+        content = message.get("content") or ""
+        logger.opt(depth=1).info("[{}] {}: {}", timestamp, sender, content)
 
 
 if __name__ == "__main__":

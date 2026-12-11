@@ -3,13 +3,13 @@
 from __future__ import annotations
 
 import math
-import re
 import shutil
 from pathlib import Path
 
 import imagehash
 from PIL import Image
 from loguru import logger
+from utils.frame_sort import frame_file_sort_key
 
 IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 
@@ -54,7 +54,7 @@ def filter_similar_images(
             path for path in source.iterdir()
             if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
         ),
-        key=lambda path: _natural_sort_key(path.name),
+        key=frame_file_sort_key,
     )
     kept_files: list[str] = []
     removed_files: list[str] = []
@@ -111,14 +111,6 @@ def filter_similar_images(
         "removed": len(removed_files),
         "removed_files": removed_files,
     }
-
-
-def _natural_sort_key(value: str) -> tuple[tuple[int, object], ...]:
-    """Sort digit runs numerically while preserving case-insensitive text order."""
-    return tuple(
-        (1, int(part)) if part.isdigit() else (0, part.casefold())
-        for part in re.split(r"(\d+)", value)
-    )
 
 
 if __name__ == "__main__":

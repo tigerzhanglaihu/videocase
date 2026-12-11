@@ -18,7 +18,6 @@ from loguru import logger
 from business.chat_frame_filter import (
     IMAGE_EXTENSIONS,
     _frame_identity,
-    _natural_sort_key,
     filter_chat_keyframes_bidirectional,
     filter_chat_keyframes_forward,
     filter_chat_keyframes_reverse,
@@ -27,6 +26,7 @@ from business.chat_frame_filter import (
 from utils.chat_frame import read_image
 from utils.chat_recognition import observe_chat_frame_visual
 from utils.ocr_frame import is_chat_observation
+from utils.frame_sort import frame_file_sort_key
 
 
 def _legacy_bidirectional_filter(input_dir: Path) -> list[str]:
@@ -34,7 +34,7 @@ def _legacy_bidirectional_filter(input_dir: Path) -> list[str]:
     images = sorted(
         (path for path in input_dir.iterdir()
          if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS),
-        key=lambda path: _natural_sort_key(path.name),
+        key=frame_file_sort_key,
     )
     if not images:
         raise ValueError(f"目录中没有图片：{input_dir}")

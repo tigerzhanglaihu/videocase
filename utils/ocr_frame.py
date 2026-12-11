@@ -7,8 +7,6 @@ import cv2
 import numpy as np
 from utils.chat_recognition import observe_chat_frame_visual
 
-
-
 def is_chat_observation(
     observation: dict,
     image_shape: tuple[int, ...],

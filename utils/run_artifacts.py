@@ -20,6 +20,9 @@ class KeyframeRunLog:
         self.directory.mkdir(parents=True, exist_ok=False)
         self.stage_directories = {
             "frames": self.directory / "frames",
+            "valid_frames": self.directory / "frames_valid",
+            "deduplicated_frames": self.directory / "frames_deduplicated",
+            "preprocessed_frames": self.directory / "frames_preprocessed",
             "forward_frames": self.directory / "keyframes_forward",
             "reverse_frames": self.directory / "keyframes_reverse",
             "keyframes": self.directory / "keyframes",

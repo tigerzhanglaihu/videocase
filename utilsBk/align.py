@@ -17,6 +17,7 @@ import glob
 import json
 import math
 import os
+from utils.frame_sort import frame_file_sort_key
 import sys
 from collections import Counter
 from dataclasses import dataclass
@@ -429,7 +430,7 @@ def main() -> int:
             and args.top_ratio + args.bottom_ratio < 0.8):
         parser.error('top/bottom ratios must be in [0, 0.4) and sum to < 0.8')
 
-    paths = sorted(glob.glob(args.input_glob))
+    paths = sorted(glob.glob(args.input_glob), key=frame_file_sort_key)
     if not paths:
         parser.error(f'no input files matched: {args.input_glob}')
     frames = load_frames(paths)

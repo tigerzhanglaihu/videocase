@@ -10,6 +10,7 @@ from typing import Any, Literal
 
 import cv2
 import numpy as np
+from utils.frame_sort import frame_file_sort_key
 
 _VIDEO_TIME_PATTERN = re.compile(r"_(\d+(?:\.\d+)?)s(?:\.[^.]+)?$", re.IGNORECASE)
 _SUPPORTED_EXTS = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
@@ -50,13 +51,6 @@ def save_image_unicode(image: np.ndarray, path: Path) -> None:
 def _video_time(filename: str) -> float | None:
     match = _VIDEO_TIME_PATTERN.search(filename)
     return float(match.group(1)) if match else None
-
-
-def _natural_sort_key(value: str) -> tuple[tuple[int, object], ...]:
-    return tuple(
-        (1, int(part)) if part.isdigit() else (0, part.casefold())
-        for part in re.split(r"(\d+)", value)
-    )
 
 
 def _detect_fixed_bars(images: list[np.ndarray]) -> tuple[int, int]:
@@ -398,11 +392,7 @@ def merge_long_images(
     if not paths:
         raise ValueError(f"文件夹中没有支持的图片：{source_dir}")
 
-    paths.sort(key=lambda path: (
-        _video_time(path.name) is None,
-        _video_time(path.name) if _video_time(path.name) is not None else 0.0,
-        _natural_sort_key(path.name),
-    ))
+    paths.sort(key=frame_file_sort_key)
     ordered_paths = list(reversed(paths)) if direction_norm == "up" else paths
     images = [read_image_unicode(path) for path in ordered_paths]
     if any(image.shape[0] < 1 or image.shape[1] < 1 for image in images):

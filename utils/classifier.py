@@ -13,6 +13,8 @@ class Classification:
     confidence: float
     reason: str = ""
     source: str = "vision"
+    chat_top_ratio: float | None = None
+    search_bottom_ratio: float | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

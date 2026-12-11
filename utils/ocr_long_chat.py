@@ -4,6 +4,7 @@ import re
 from typing import Any, Dict, List, Optional, Tuple
 import cv2
 import numpy as np
+from loguru import logger
 from utils.chatbox import find_message_boxes_in_image
 from utils.chat_frame import read_image, save_image
 from utils.paddleocr_main import run_ocr_raw
@@ -11,7 +12,6 @@ from utils.wechat_message_rules import (
     is_wechat_fixed_message,
     normalize_wechat_fixed_message,
 )
-
 
 FALLBACK_TIME_LABEL = "未找到上下文时间"
 
@@ -213,14 +213,17 @@ def merge_multiline_messages(
             or (no_bubble_detection and (same_bubble_position or adjacent_lines))
         )
         if debug:
-            print(
-                f"[OCR MERGE] prev={current['content']!r} next={next_message['content']!r} "
-                f"prev_bubble={current_bubble_id!r} next_bubble={next_bubble_id!r} "
-                f"same_sender={current['sender'] == next_message['sender']} "
-                f"same_timestamp={current['timestamp'] == next_message['timestamp']} "
-                f"same_type={current.get('msg_type', 'text') == next_message.get('msg_type', 'text')} "
-                f"same_position={same_bubble_position} line_gap={line_gap} "
-                f"decision={'merge' if should_merge else 'keep-separate'}"
+            logger.debug(
+                "[OCR MERGE] prev={!r} next={!r} prev_bubble={!r} next_bubble={!r} "
+                "same_sender={} same_timestamp={} same_type={} same_position={} "
+                "line_gap={} decision={}",
+                current["content"], next_message["content"],
+                current_bubble_id, next_bubble_id,
+                current["sender"] == next_message["sender"],
+                current["timestamp"] == next_message["timestamp"],
+                current.get("msg_type", "text") == next_message.get("msg_type", "text"),
+                same_bubble_position, line_gap,
+                "merge" if should_merge else "keep-separate",
             )
         if should_merge:
             current["content"] += next_message["content"]
@@ -450,7 +453,6 @@ def _is_centered_time_separator_candidate(
 def _reconcile_year_shifts(
     messages: List[Dict[str, Any]],
     debug: bool = False,
-    debug_file: str = "",
 ) -> List[Dict[str, Any]]:
     """
     当聊天记录中出现“先出现短日期（无年份），随后出现明确带年份的完整日期”时，
@@ -494,7 +496,8 @@ def _reconcile_year_shifts(
                 year=shifted_day.year, month=shifted_day.month, day=shifted_day.day
             ).strftime("%Y-%m-%d %H:%M:%S")
             if debug:
-                print(f"[YEAR SHIFT] file={debug_file} idx={idx} {msg['timestamp']} -> {new_ts}")
+                logger.debug("[YEAR SHIFT] idx={} {} -> {}", idx,
+                             msg["timestamp"], new_ts)
             msg["timestamp"] = new_ts
 
     return messages
@@ -649,7 +652,6 @@ def _fallback_empty_bubbles_with_emoji(
     header_bottom_y: float,
     chat_bottom_y: float,
     debug: bool = False,
-    debug_file: str = "",
 ) -> List[Dict[str, Any]]:
     """
     针对检测到了气泡框但内部没有任何 OCR 文本检出的气泡（常见于纯 Emoji/表情气泡），
@@ -720,10 +722,10 @@ def _fallback_empty_bubbles_with_emoji(
 
         fallback_text = matched_label or "[表情]"
         if debug:
-            print(
-                f"[EMOJI FALLBACK] file={debug_file} bubble_id={b_idx} "
-                f"color={det.get('color')!r} center=({b_cx:.1f},{b_cy:.1f}) "
-                f"content={fallback_text!r}"
+            logger.debug(
+                "[EMOJI FALLBACK] bubble_id={} color={!r} center=({:.1f},{:.1f}) "
+                "content={!r}",
+                b_idx, det.get("color"), b_cx, b_cy, fallback_text,
             )
         enriched.append({
             "box": [[bx1, by1], [bx2, by1], [bx2, by2], [bx1, by2]],
@@ -745,7 +747,6 @@ def assign_send_times(
     bubble_detections: Optional[List[Dict[str, Any]]] = None,
     image_height: Optional[int] = None,
     debug: bool = False,
-    debug_file: str = "",
 ) -> List[Dict[str, Any]]:
     """
     从上到下计算每条消息的发送时间：
@@ -859,16 +860,16 @@ def assign_send_times(
         }
         if debug:
             detection = matching_detection or {}
-            print(
-                f"[OCR ASSIGN] file={debug_file} text={text!r} "
-                f"center=({cx:.1f},{it['cy']:.1f}) bubble_id={matching_detection_index!r} "
-                f"match={match_mode} bubble_color={detection.get('color')!r} "
-                f"bubble_box={detection.get('message_box')!r} sender={sender!r} "
-                f"timestamp={message['timestamp']!r}"
+            logger.debug(
+                "[OCR ASSIGN] text={!r} center=({:.1f},{:.1f}) bubble_id={!r} "
+                "match={} bubble_color={!r} bubble_box={!r} sender={!r} timestamp={!r}",
+                text, cx, it["cy"], matching_detection_index, match_mode,
+                detection.get("color"), detection.get("message_box"),
+                sender, message["timestamp"],
             )
         messages.append(message)
 
-    return _reconcile_year_shifts(messages, debug=debug, debug_file=debug_file)
+    return _reconcile_year_shifts(messages, debug=debug)
 
 
 def coalesce_adjacent_message_positions(
@@ -1114,6 +1115,9 @@ def parse_chat_paddle27(
     针对聊天长图（以及普通单屏截图）的顺序 OCR 解析函数。
     参数与返回结构与 ocr_Chat.parse_chat_paddle27 保持一致。
     """
+    summary_debug = debug
+    debug = False
+
     try:
         img = read_image(image_path)
     except ValueError as exc:
@@ -1121,6 +1125,12 @@ def parse_chat_paddle27(
 
     height, width, _ = img.shape
     file_name = Path(image_path).name
+    debug_path: Optional[Path] = None
+    if debug:
+        source_path = Path(image_path)
+        debug_path = source_path.with_name(
+            f"{source_path.stem}_debug{source_path.suffix or '.jpg'}"
+        )
 
     is_long_image = height > width * 2.6
     single_screen_h = width * 2.16
@@ -1154,20 +1164,15 @@ def parse_chat_paddle27(
     )
 
     if debug:
-        source_path = Path(image_path)
-        debug_path = source_path.with_name(
-            f"{source_path.stem}_debug{source_path.suffix or '.jpg'}"
-        )
-        print(
-            f"[OCR SLICE PLAN] file={file_name} size=({width}x{height}) "
-            f"is_long={is_long_image} slices={len(windows)} windows={windows!r}"
+        logger.debug(
+            "[OCR SLICE PLAN] file={} size=({}x{}) is_long={} slices={} windows={!r}",
+            file_name, width, height, is_long_image, len(windows), windows,
         )
         for bubble_id, detection in enumerate(bubble_detections):
-            print(
-                f"[OCR BUBBLE] file={file_name} id={bubble_id} "
-                f"color={detection.get('color')!r} "
-                f"message_box={detection.get('message_box')!r} "
-                f"box={detection.get('box')!r}"
+            logger.debug(
+                "[OCR BUBBLE] file={} id={} color={!r} message_box={!r} box={!r}",
+                file_name, bubble_id, detection.get("color"),
+                detection.get("message_box"), detection.get("box"),
             )
 
     frame_index, timestamp_seconds = parse_frame_filename(file_name)
@@ -1187,9 +1192,9 @@ def parse_chat_paddle27(
         for page_index, page in enumerate(result or []):
             if not page:
                 if debug:
-                    print(
-                        f"[OCR] file={file_name} slice={slice_index} "
-                        f"y=({y_start},{y_end}) page={page_index} empty"
+                    logger.debug(
+                        "[OCR] file={} slice={} y=({},{}) page={} empty",
+                        file_name, slice_index, y_start, y_end, page_index,
                     )
                 continue
             for box_index, (box, (raw_text, score)) in enumerate(page):
@@ -1198,20 +1203,20 @@ def parse_chat_paddle27(
                 global_box = [[pt[0], pt[1] + y_start] for pt in box]
                 if not text:
                     if debug:
-                        print(
-                            f"[OCR BOX] file={file_name} slice={slice_index} "
-                            f"page={page_index} box={box_index} raw={raw_text!r} "
-                            f"ignored=empty score={float(score):.4f} "
-                            f"coords={global_box!r}"
+                        logger.debug(
+                            "[OCR BOX] file={} slice={} page={} box={} raw={!r} "
+                            "ignored=empty score={:.4f} coords={!r}",
+                            file_name, slice_index, page_index, box_index,
+                            raw_text, float(score), global_box,
                         )
                     continue
                 normalized_text = normalize_wechat_fixed_message(text)
                 if debug:
-                    print(
-                        f"[OCR BOX] file={file_name} slice={slice_index} "
-                        f"page={page_index} box={box_index} raw={raw_text!r} "
-                        f"normalized={normalized_text!r} score={float(score):.4f} "
-                        f"coords={global_box!r}"
+                    logger.debug(
+                        "[OCR BOX] file={} slice={} page={} box={} raw={!r} "
+                        "normalized={!r} score={:.4f} coords={!r}",
+                        file_name, slice_index, page_index, box_index,
+                        raw_text, normalized_text, float(score), global_box,
                     )
                 cx, cy = box_center(global_box)
                 raw_slice_items.append({
@@ -1224,16 +1229,12 @@ def parse_chat_paddle27(
 
     items = _deduplicate_slice_items(raw_slice_items, width)
     if debug:
-        print(
-            f"[OCR SLICE MERGE] file={file_name} "
-            f"raw_boxes={len(raw_slice_items)} deduplicated={len(items)}"
-        )
+        logger.debug("[OCR SLICE MERGE] file={} raw_boxes={} deduplicated={}",
+                     file_name, len(raw_slice_items), len(items))
 
     if not items:
-        if debug:
-            print(f"[OCR SUMMARY] file={file_name} usable_text_boxes=0")
-            print(f"[OCR DEBUG IMAGE] file={file_name} path={debug_path}")
-            save_image(img, debug_path)
+        if summary_debug:
+            logger.debug("[OCR] {}: 0 条消息", file_name)
         return {"source": source, "time_separators": [], "messages": []}
 
     # 1. 接收人（顶部标题栏居中）
@@ -1251,11 +1252,14 @@ def parse_chat_paddle27(
     receiver_item = receiver_candidates[0] if receiver_candidates else None
     receiver = receiver_item["text"] if receiver_item else None
     if debug:
-        print(
-            f"[OCR RECEIVER] file={file_name} header_items="
-            f"{[(it['text'], round(it['cx'], 1), round(it['cy'], 1), is_wechat_fixed_message(it['text'])) for it in header_items]!r} "
-            f"candidates={[(it['text'], round(it['cx'], 1), round(it['cy'], 1)) for it in receiver_candidates]!r} "
-            f"selected={receiver!r}"
+        logger.debug(
+            "[OCR RECEIVER] file={} header_items={!r} candidates={!r} selected={!r}",
+            file_name,
+            [(it["text"], round(it["cx"], 1), round(it["cy"], 1),
+              is_wechat_fixed_message(it["text"])) for it in header_items],
+            [(it["text"], round(it["cx"], 1), round(it["cy"], 1))
+             for it in receiver_candidates],
+            receiver,
         )
 
     # 2. 过滤顶部状态栏与底部输入栏，按垂直坐标从上到下排序
@@ -1297,9 +1301,9 @@ def parse_chat_paddle27(
                     skip_reason = "parsed_none"
                 else:
                     skip_reason = "other_filter"
-                print(
-                    f"[TIME SEP SKIP] file={file_name} text={item['text']!r} "
-                    f"reason={skip_reason} center=({item['cx']:.1f},{item['cy']:.1f})"
+                logger.debug(
+                    "[TIME SEP SKIP] file={} text={!r} reason={} center=({:.1f},{:.1f})",
+                    file_name, item["text"], skip_reason, item["cx"], item["cy"],
                 )
 
     time_separator_item_ids = {id(item) for item in time_separator_items}
@@ -1330,9 +1334,10 @@ def parse_chat_paddle27(
         )
     ]
     if debug:
-        print(
-            f"[OCR BODY] file={file_name} body_min_y={body_min_y:.1f} "
-            f"items={[(it['text'], round(it['cy'], 1)) for it in body_items]!r}"
+        logger.debug(
+            "[OCR BODY] file={} body_min_y={:.1f} items={!r}",
+            file_name, body_min_y,
+            [(it["text"], round(it["cy"], 1)) for it in body_items],
         )
 
     media_items = detect_media_bubbles(
@@ -1355,7 +1360,6 @@ def parse_chat_paddle27(
         header_bottom_y=body_min_y,
         chat_bottom_y=chat_bottom_y,
         debug=debug,
-        debug_file=file_name,
     )
     body_items = _sort_reading_order(body_items)
     body_items = merge_transfer_cards(body_items, width, height)
@@ -1365,9 +1369,10 @@ def parse_chat_paddle27(
         for item in time_separator_items
     ]
     if debug:
-        print(
-            f"[OCR TIME SEPARATORS] file={file_name} "
-            f"items={[(item['text'], round(item['cy'], 1)) for item in time_separator_items]!r}"
+        logger.debug(
+            "[OCR TIME SEPARATORS] file={} items={!r}",
+            file_name,
+            [(item["text"], round(item["cy"], 1)) for item in time_separator_items],
         )
 
     # 3. 顺序分配发送时间与兜底标记
@@ -1379,7 +1384,6 @@ def parse_chat_paddle27(
         bubble_detections=bubble_detections,
         image_height=height,
         debug=debug,
-        debug_file=file_name,
     )
     coalesce_adjacent_message_positions(messages, width)
     messages = merge_multiline_messages(messages, debug=debug)
@@ -1387,26 +1391,8 @@ def parse_chat_paddle27(
         message.pop("_bubble_id", None)
         message.pop("_has_explicit_year", None)
 
-    if debug:
-        print(f"[OCR MESSAGES] file={file_name} count={len(messages)}")
-        for message_index, message in enumerate(messages):
-            print(
-                f"[OCR MESSAGE] index={message_index} sender={message['sender']!r} "
-                f"timestamp={message['timestamp']!r} content={message['content']!r} "
-                f"position={message['position']!r}"
-            )
-        print(f"[OCR DEBUG IMAGE] file={file_name} path={debug_path}")
-        debug_image = img.copy()
-        for message in messages:
-            x, y, box_width, box_height = message["position"]
-            cv2.rectangle(
-                debug_image,
-                (x, y),
-                (x + max(0, box_width - 1), y + max(0, box_height - 1)),
-                (0, 0, 255),
-                2,
-            )
-        save_image(debug_image, debug_path)
+    if summary_debug:
+        logger.debug("[OCR] {}: {} 条消息", file_name, len(messages))
 
     return {
         "source": source,
@@ -1416,12 +1402,9 @@ def parse_chat_paddle27(
 
 
 if __name__ == "__main__":
-    img_path = Path(r"F:\video_ocr\artifacts\testmerg\test_output\merged_long.jpg")
-    #img_path = Path(r"F:\video_ocr\artifacts\middle.jpg")
+    img_path = Path(r"F:\video_ocr\artifacts\keyframes\1a9d9ac108c782ffaaab5ba928e4039f\20261210_220955_092872_ff0c34d8\frames_valid\frame_46_4.600s.png")
     res = parse_chat_paddle27(str(img_path), debug=True)
 
     for message in res.get("messages", []):
-        timestamp = message.get("timestamp", "")
-        sender = message.get("sender", "未识别")
-        content = message.get("content", "")
-        print(f"[{timestamp}] {sender}: {content}")
+        logger.info("[{}] {}: {}", message.get("timestamp", ""),
+                    message.get("sender", "未识别"), message.get("content", ""))

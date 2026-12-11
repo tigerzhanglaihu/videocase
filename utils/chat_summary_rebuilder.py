@@ -89,12 +89,31 @@ def _prepare_image_messages(image_results: list[dict[str, Any]]) -> list[list[di
                 else raw_timestamp or raw_send_time or ""
             )
             original_time = _valid_send_time(raw_time)
+            source_file = raw_message.get("source_file") or source.get("file_name", "")
+            frame_index = raw_message.get("frame_index", source.get("frame_index"))
+            timestamp_seconds = raw_message.get(
+                "timestamp_seconds", source.get("timestamp_seconds")
+            )
+            sequence_role = raw_message.get("sequence_role", source.get("sequence_role"))
+            direction = raw_message.get("direction", source.get("direction"))
+            ocr_source_file = raw_message.get("ocr_source_file", source.get("file_name", ""))
+            timestamp_start = raw_message.get(
+                "timestamp_start_seconds", source.get("timestamp_start_seconds")
+            )
+            timestamp_end = raw_message.get(
+                "timestamp_end_seconds", source.get("timestamp_end_seconds")
+            )
             source_record = {
                 "source_image_index": image_index,
                 "source_index": source_index,
-                "source_file": source.get("file_name", ""),
-                "frame_index": source.get("frame_index"),
-                "timestamp_seconds": source.get("timestamp_seconds"),
+                "source_file": source_file,
+                "ocr_source_file": ocr_source_file,
+                "frame_index": frame_index,
+                "timestamp_seconds": timestamp_seconds,
+                "sequence_role": sequence_role,
+                "direction": direction,
+                "timestamp_start_seconds": timestamp_start,
+                "timestamp_end_seconds": timestamp_end,
                 "position": raw_message.get("position"),
                 "original_timestamp": raw_time,
             }
@@ -104,9 +123,14 @@ def _prepare_image_messages(image_results: list[dict[str, Any]]) -> list[list[di
                 "content": str(content).strip(),
                 "msg_type": str(raw_message.get("msg_type") or "text").strip(),
                 "position": raw_message.get("position"),
-                "source_file": source.get("file_name", ""),
-                "frame_index": source.get("frame_index"),
-                "timestamp_seconds": source.get("timestamp_seconds"),
+                "source_file": source_file,
+                "ocr_source_file": ocr_source_file,
+                "frame_index": frame_index,
+                "timestamp_seconds": timestamp_seconds,
+                "sequence_role": sequence_role,
+                "direction": direction,
+                "timestamp_start_seconds": timestamp_start,
+                "timestamp_end_seconds": timestamp_end,
                 "_original_send_time": original_time,
                 "_send_time": original_time,
                 "_source_image": image_index,
@@ -168,6 +192,10 @@ def _adjacent_match_edges(
             if (left_message.get("msg_type") != right_message.get("msg_type")
                     or sender != str(right_message.get("sender") or "").strip()):
                 continue
+            left_time = left_message.get("_original_send_time")
+            right_time = right_message.get("_original_send_time")
+            if left_time and right_time and left_time != right_time:
+                continue
             similarity = _fuzzy_similarity(
                 left_texts[i], right_texts[j], similarity_threshold,
             )
@@ -200,7 +228,22 @@ def _adjacent_match_edges(
             left_msg, right_msg = left[i - 1], right[j - 1]
             left_text, right_text = left_texts[i - 1], right_texts[j - 1]
             same_type = left_msg.get("msg_type") == right_msg.get("msg_type")
-            exact_match = bool(left_text and left_text == right_text and same_type)
+            left_sender = str(left_msg.get("sender") or "").strip()
+            right_sender = str(right_msg.get("sender") or "").strip()
+            known_senders = {"", "unknown", "未识别"}
+            sender_confirms = (
+                left_sender == right_sender
+                and left_sender.casefold() not in known_senders
+            )
+            left_send_time = left_msg.get("_original_send_time")
+            right_send_time = right_msg.get("_original_send_time")
+            time_confirms = not (
+                left_send_time and right_send_time and left_send_time != right_send_time
+            )
+            exact_match = bool(
+                left_text and left_text == right_text and same_type
+                and sender_confirms and time_confirms
+            )
             fuzzy_score = fuzzy_edges.get((i - 1, j - 1))
             if exact_match or (fuzzy_score is not None and same_type):
                 prior = scores[i - 1][j - 1]
@@ -295,20 +338,30 @@ def _deduplicate_adjacent_messages(
                 variant["confidence"] += float(item.get("_ocr_confidence") or 0.0)
             except (TypeError, ValueError):
                 pass
-        selected_variant = max(
-            content_variants.values(),
-            key=lambda item: (
-                item["count"], item["confidence"],
-                tuple(-value for value in item["first_seen"]),
-            ),
-        )
-        primary["content"] = selected_variant["content"]
+        if primary.get("sequence_role") != "primary":
+            selected_variant = max(
+                content_variants.values(),
+                key=lambda item: (
+                    item["count"], item["confidence"],
+                    tuple(-value for value in item["first_seen"]),
+                ),
+            )
+            primary["content"] = selected_variant["content"]
 
         observed_times = sorted({
             item["_original_send_time"] for item in group
             if item.get("_original_send_time")
         })
-        if len(observed_times) == 1:
+        primary_send_time = next((
+            item["_original_send_time"] for item in group
+            if item.get("sequence_role") == "primary"
+            and item.get("_original_send_time")
+        ), None)
+        if primary_send_time:
+            primary["_send_time"] = primary_send_time
+            primary["_timestamp_status"] = "RECOGNIZED"
+            primary["timestamp"] = primary_send_time
+        elif len(observed_times) == 1:
             primary["_send_time"] = observed_times[0]
             primary["_timestamp_status"] = "RECOGNIZED"
             primary["timestamp"] = observed_times[0]
@@ -433,7 +486,10 @@ def _rebuild_message_order(messages: list[dict[str, Any]]) -> list[dict[str, Any
         ordering_position[canonical_id] = median(positions) if positions else timed_count / 2.0
 
     ordered = sorted(messages, key=lambda item: (
-        ordering_position[item["_canonical_id"]], _source_key(item),
+        ordering_position[item["_canonical_id"]],
+        item.get("timestamp_seconds") is None,
+        item.get("timestamp_seconds") if item.get("timestamp_seconds") is not None else 0.0,
+        _source_key(item),
     ))
     result: list[dict[str, Any]] = []
     for message in ordered:
@@ -445,8 +501,11 @@ def _rebuild_message_order(messages: list[dict[str, Any]]) -> list[dict[str, Any
             "msg_type": message["msg_type"],
             "position": message.get("position"),
             "source_file": message.get("source_file", ""),
+            "ocr_source_file": message.get("ocr_source_file", ""),
             "frame_index": message.get("frame_index"),
             "timestamp_seconds": message.get("timestamp_seconds"),
+            "sequence_role": message.get("sequence_role"),
+            "direction": message.get("direction"),
             "sources": message.get("_sources", []),
         }
         if message.get("_conflicting_timestamps"):
@@ -457,10 +516,33 @@ def _rebuild_message_order(messages: list[dict[str, Any]]) -> list[dict[str, Any
 
 def rebuild_chat_messages(
     image_results: list[dict[str, Any]],
+    secondary_image_results: list[dict[str, Any]] | None = None,
     similarity_threshold: float = 0.88,
 ) -> list[dict[str, Any]]:
-    """Match adjacent images, consolidate observations, resolve times, and order."""
-    images = _prepare_image_messages(image_results)
-    matches = _match_adjacent_images(images, similarity_threshold)
+    """Rebuild a conversation, preserving primary observations over supplements."""
+    secondary_image_results = secondary_image_results or []
+    primary_count = len(image_results)
+    images = _prepare_image_messages([*image_results, *secondary_image_results])
+    matches = _match_adjacent_images(images[:primary_count], similarity_threshold)
+    matches.extend(_match_adjacent_images(images[primary_count:], similarity_threshold))
+    for primary_image in images[:primary_count]:
+        for secondary_image in images[primary_count:]:
+            primary_time_bounds = next((
+                (message.get("timestamp_start_seconds"), message.get("timestamp_end_seconds"))
+                for message in primary_image
+                if message.get("timestamp_start_seconds") is not None
+                and message.get("timestamp_end_seconds") is not None
+            ), None)
+            secondary_times = [
+                message.get("timestamp_seconds") for message in secondary_image
+                if message.get("timestamp_seconds") is not None
+            ]
+            if primary_time_bounds and secondary_times:
+                start, end = primary_time_bounds
+                if max(secondary_times) < start or min(secondary_times) > end:
+                    continue
+            matches.extend(_adjacent_match_edges(
+                primary_image, secondary_image, similarity_threshold,
+            ))
     messages = _deduplicate_adjacent_messages(images, matches)
     return _rebuild_message_order(messages)
