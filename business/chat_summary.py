@@ -10,7 +10,7 @@ from loguru import logger
 from utils import ocr_Chat
 from utils.chat_summary_rebuilder import rebuild_chat_messages
 from utils.frame_sort import frame_file_sort_key
-from utils.chat_message_fusion import correct_ocr_record_timestamps
+from utils.chat_message_fusion import correct_ocr_record_timestamps, resolve_message_timestamp
 
 def _time_corrections_by_source(
     records: list[dict[str, Any]],
@@ -26,7 +26,7 @@ def _apply_time_correction(
     corrections: dict[tuple[int, int], dict[str, Any]],
     debug: bool = False,
 ) -> None:
-    """Choose a valid timestamp observation for a rebuilt multi-frame message."""
+    """Resolve timestamp observations attached to a rebuilt message's sources."""
     observations = []
     source_keys = []
     for source in message.get("sources") or []:
@@ -38,6 +38,7 @@ def _apply_time_correction(
         correction = corrections.get(key)
         if correction is not None:
             observations.append(correction)
+            source["time_observation"] = dict(correction)
     if not observations:
         if debug:
             print(
@@ -46,26 +47,11 @@ def _apply_time_correction(
             )
         return
 
-    anchored = [
-        item for item in observations
-        if item.get("time_source") != "unknown" and item.get("timestamp")
-    ]
-    if not anchored:
-        selected = {
-            "timestamp_raw": None,
-            "timestamp": None,
-            "time_anchor": None,
-            "time_precision": "unknown",
-            "time_source": "unknown",
-        }
-    else:
-        explicit = [item for item in anchored if item.get("time_source") == "explicit"]
-        candidates = explicit or anchored
-        selected = max(candidates, key=lambda item: str(item.get("timestamp") or ""))
-
+    selected = resolve_message_timestamp(observations)
     message.update(selected)
-    message["time_status"] = (
-        "RECOGNIZED" if message.get("time_source") != "unknown" else "UNKNOWN"
+    message["timestamp_raw"] = next(
+        (item.get("timestamp_raw") for item in observations if item.get("timestamp_raw")),
+        message.get("timestamp_raw"),
     )
     if debug:
         print(
@@ -211,11 +197,6 @@ def chat_know_main(
             debug=debugflag,
         )
     else:
-        corrections = _time_corrections_by_source(
-            frame_records,
-            reference_date=reference_date,
-            debug=debugflag,
-        )
         merged_record = ocr_Chat.parse_chat_paddle27(
             str(merged_image_path),
             reference_date=reference_date,
@@ -223,12 +204,20 @@ def chat_know_main(
             break_ys=break_ys,
         )
         merged_record["break_ys"] = list(break_ys or [])
-        messages = merged_record["messages"]
         source = merged_record.get("source") or {}
-        for message in messages:
+        for message in merged_record.get("messages", []):
             message["source_file"] = source.get("file_name", "")
             message["frame_index"] = source.get("frame_index")
             message["timestamp_seconds"] = source.get("timestamp_seconds")
+        all_records = [*frame_records, merged_record]
+        messages = rebuild_chat_messages(frame_records, [merged_record])
+        corrections = _time_corrections_by_source(
+            all_records,
+            reference_date=reference_date,
+            debug=debugflag,
+        )
+        for message in messages:
+            _apply_time_correction(message, corrections, debug=debugflag)
     if debugflag:
         print(f"OCR 去重完成：{len(frame_records)} 张图片，保留 {len(messages)} 条消息")
     _apply_time_corrections_to_frames(

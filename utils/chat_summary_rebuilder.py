@@ -3,22 +3,64 @@
 from __future__ import annotations
 
 import re
-from datetime import datetime
-from statistics import median
+import string
 from typing import Any
+
+from utils.chat_message_fusion import resolve_message_timestamp
 
 
 _WHITESPACE_RE = re.compile(r"\s+")
-_TIME_ONLY_RE = re.compile(r"^(\d{1,2})[:：](\d{2})(?:[:：](\d{2}))?$")
 _UNKNOWN_TIMES = {"none", "null", "unknown"}
 _UNKNOWN_TIME_LABEL = "未找到上下文时间"
 _MIN_FUZZY_TEXT_LENGTH = 10
 _MIN_FUZZY_SIMILARITY = 0.88
+_SENDER_SENTENCE_PUNCTUATION = set("，。！？；：、,.!?;:")
 
 
 def _normalize_message_text(value: Any) -> str:
-    """Ignore whitespace only; punctuation, case, and wording remain significant."""
-    return _WHITESPACE_RE.sub("", str(value or ""))
+    """Normalize whitespace and punctuation for comparison, not for output."""
+    compact = _WHITESPACE_RE.sub("", str(value or "")).casefold()
+    return "".join(char for char in compact if char not in string.punctuation and char not in _SENDER_SENTENCE_PUNCTUATION)
+
+
+def _is_sender_identity(value: Any) -> bool:
+    """Reject sentence-like OCR fragments from sender identity comparisons."""
+    sender = str(value or "").strip()
+    if not sender:
+        return False
+    if sender.casefold() in {"unknown", "未识别", "未知", "none", "null"}:
+        return False
+    if len(sender) > 12 or any(char in sender for char in _SENDER_SENTENCE_PUNCTUATION):
+        return False
+    return True
+
+
+def _message_text_variants(message: dict[str, Any]) -> set[str]:
+    """Include sender text only when OCR likely split message text into sender."""
+    sender = _normalize_message_text(message.get("sender"))
+    content = _normalize_message_text(message.get("content"))
+    variants = {content} if content else set()
+    if sender and content and not _is_sender_identity(message.get("sender")):
+        variants.add(sender + content)
+    return variants
+
+
+def _senders_compatible(left: dict[str, Any], right: dict[str, Any]) -> bool:
+    left_sender = str(left.get("sender") or "").strip()
+    right_sender = str(right.get("sender") or "").strip()
+    if left_sender == right_sender:
+        return True
+    return not _is_sender_identity(left_sender) or not _is_sender_identity(right_sender)
+
+
+def _variant_similarity(left: set[str], right: set[str], threshold: float) -> int | None:
+    if left & right:
+        return 1000
+    scores = [
+        score for left_text in left for right_text in right
+        if (score := _fuzzy_similarity(left_text, right_text, threshold)) is not None
+    ]
+    return max(scores, default=None)
 
 
 def _valid_send_time(value: Any) -> str | None:
@@ -120,6 +162,13 @@ def _prepare_image_messages(image_results: list[dict[str, Any]]) -> list[list[di
             prepared.append({
                 "sender": str(raw_message.get("sender") or "").strip(),
                 "timestamp": raw_time,
+                "time_source": raw_message.get("time_source") or (
+                    "explicit" if original_time else "unknown"
+                ),
+                "time_status": raw_message.get("time_status") or (
+                    "RECOGNIZED" if original_time else "UNKNOWN"
+                ),
+                "conflicting_timestamps": raw_message.get("conflicting_timestamps", []),
                 "content": str(content).strip(),
                 "msg_type": str(raw_message.get("msg_type") or "text").strip(),
                 "position": raw_message.get("position"),
@@ -150,27 +199,27 @@ def _adjacent_match_edges(
 ) -> list[tuple[dict[str, Any], dict[str, Any]]]:
     """Return unambiguous exact or small-variation matches in every best alignment."""
     left_count, right_count = len(left), len(right)
-    scores: list[list[tuple[int, int, int, int]]] = [
-        [((0, 0, 0, 0)) for _ in range(right_count + 1)] for _ in range(left_count + 1)
+    scores: list[list[tuple[int, int, int, int, int]]] = [
+        [((0, 0, 0, 0, 0)) for _ in range(right_count + 1)] for _ in range(left_count + 1)
     ]
     # Each bit represents an edge common to all optimal alignments for that cell.
     required_edges = [[0 for _ in range(right_count + 1)] for _ in range(left_count + 1)]
 
-    left_texts = [_normalize_message_text(message.get("content")) for message in left]
-    right_texts = [_normalize_message_text(message.get("content")) for message in right]
+    left_texts = [_message_text_variants(message) for message in left]
+    right_texts = [_message_text_variants(message) for message in right]
     exact_left = {
-        i for i, message in enumerate(left)
+        i for i, _message in enumerate(left)
         if left_texts[i] and any(
-            left_texts[i] == right_texts[j]
-            and message.get("msg_type") == right[j].get("msg_type")
+            left_texts[i] & right_texts[j]
+            and _message.get("msg_type") == right[j].get("msg_type")
             for j in range(right_count)
         )
     }
     exact_right = {
-        j for j, message in enumerate(right)
+        j for j, _message in enumerate(right)
         if right_texts[j] and any(
-            right_texts[j] == left_texts[i]
-            and message.get("msg_type") == left[i].get("msg_type")
+            right_texts[j] & left_texts[i]
+            and _message.get("msg_type") == left[i].get("msg_type")
             for i in range(left_count)
         )
     }
@@ -183,22 +232,15 @@ def _adjacent_match_edges(
     for i, left_message in enumerate(left):
         if i in exact_left:
             continue
-        sender = str(left_message.get("sender") or "").strip()
-        if not sender or sender.casefold() in {"unknown", "未识别"}:
-            continue
         for j, right_message in enumerate(right):
             if j in exact_right:
                 continue
             if (left_message.get("msg_type") != right_message.get("msg_type")
-                    or sender != str(right_message.get("sender") or "").strip()):
+                    or not _senders_compatible(left_message, right_message)):
                 continue
             left_time = left_message.get("_original_send_time")
             right_time = right_message.get("_original_send_time")
-            if left_time and right_time and left_time != right_time:
-                continue
-            similarity = _fuzzy_similarity(
-                left_texts[i], right_texts[j], similarity_threshold,
-            )
+            similarity = _variant_similarity(left_texts[i], right_texts[j], similarity_threshold)
             if similarity is None:
                 continue
             fuzzy_candidates[(i, j)] = similarity
@@ -230,19 +272,15 @@ def _adjacent_match_edges(
             same_type = left_msg.get("msg_type") == right_msg.get("msg_type")
             left_sender = str(left_msg.get("sender") or "").strip()
             right_sender = str(right_msg.get("sender") or "").strip()
-            known_senders = {"", "unknown", "未识别"}
-            sender_confirms = (
-                left_sender == right_sender
-                and left_sender.casefold() not in known_senders
-            )
+            sender_confirms = left_sender == right_sender and _is_sender_identity(left_sender)
             left_send_time = left_msg.get("_original_send_time")
             right_send_time = right_msg.get("_original_send_time")
             time_confirms = not (
                 left_send_time and right_send_time and left_send_time != right_send_time
             )
             exact_match = bool(
-                left_text and left_text == right_text and same_type
-                and sender_confirms and time_confirms
+                left_text & right_text and same_type
+                and _senders_compatible(left_msg, right_msg)
             )
             fuzzy_score = fuzzy_edges.get((i - 1, j - 1))
             if exact_match or (fuzzy_score is not None and same_type):
@@ -252,6 +290,7 @@ def _adjacent_match_edges(
                     prior[1] + int(exact_match),
                     prior[2] + int(left_msg.get("sender") == right_msg.get("sender")),
                     prior[3] + (1000 if exact_match else fuzzy_score or 0),
+                    prior[4] + int(time_confirms),
                 )
                 edge_bit = 1 << ((i - 1) * right_count + (j - 1))
                 options.append((match_score, required_edges[i - 1][j - 1] | edge_bit))
@@ -325,55 +364,69 @@ def _deduplicate_adjacent_messages(
         primary = dict(group[0])
         content_variants: dict[str, dict[str, Any]] = {}
         for item in group:
-            content = str(item.get("content") or "").strip()
-            normalized = _normalize_message_text(content)
-            variant = content_variants.setdefault(normalized, {
-                "content": content,
-                "count": 0,
-                "confidence": 0.0,
-                "first_seen": (item["_source_image"], item["_source_index"]),
-            })
-            variant["count"] += 1
-            try:
-                variant["confidence"] += float(item.get("_ocr_confidence") or 0.0)
-            except (TypeError, ValueError):
-                pass
-        if primary.get("sequence_role") != "primary":
+            content_candidates = [str(item.get("content") or "").strip()]
+            sender = str(item.get("sender") or "").strip()
+            if content_candidates[0] and sender and not _is_sender_identity(sender):
+                content_candidates.append(f"{sender}{content_candidates[0]}")
+            for content in content_candidates:
+                normalized = _normalize_message_text(content)
+                if not normalized:
+                    continue
+                variant = content_variants.setdefault(normalized, {
+                    "content": content,
+                    "count": 0,
+                    "confidence": 0.0,
+                    "first_seen": (item["_source_image"], item["_source_index"]),
+                })
+                variant["count"] += 1
+                try:
+                    variant["confidence"] += float(item.get("_ocr_confidence") or 0.0)
+                except (TypeError, ValueError):
+                    pass
+        if content_variants:
             selected_variant = max(
                 content_variants.values(),
                 key=lambda item: (
-                    item["count"], item["confidence"],
+                    item["count"], item["confidence"], len(item["content"]),
                     tuple(-value for value in item["first_seen"]),
                 ),
             )
             primary["content"] = selected_variant["content"]
 
-        observed_times = sorted({
-            item["_original_send_time"] for item in group
-            if item.get("_original_send_time")
-        })
-        primary_send_time = next((
-            item["_original_send_time"] for item in group
-            if item.get("sequence_role") == "primary"
-            and item.get("_original_send_time")
-        ), None)
-        if primary_send_time:
-            primary["_send_time"] = primary_send_time
-            primary["_timestamp_status"] = "RECOGNIZED"
-            primary["timestamp"] = primary_send_time
-        elif len(observed_times) == 1:
-            primary["_send_time"] = observed_times[0]
-            primary["_timestamp_status"] = "RECOGNIZED"
-            primary["timestamp"] = observed_times[0]
-        elif len(observed_times) > 1:
-            primary["_send_time"] = None
-            primary["_timestamp_status"] = "CONFLICT"
-            primary["_conflicting_timestamps"] = observed_times
-            primary["timestamp"] = _UNKNOWN_TIME_LABEL
-        else:
-            primary["_send_time"] = None
-            primary["_timestamp_status"] = "UNKNOWN"
-            primary["timestamp"] = _UNKNOWN_TIME_LABEL
+        sender_counts: dict[str, int] = {}
+        for item in group:
+            sender = str(item.get("sender") or "").strip()
+            if _is_sender_identity(sender):
+                sender_counts[sender] = sender_counts.get(sender, 0) + 1
+        if sender_counts:
+            primary["sender"] = max(
+                sender_counts,
+                key=lambda sender: (
+                    sender_counts[sender],
+                    next((float(item.get("_ocr_confidence") or 0.0) for item in group
+                          if item.get("sender") == sender), 0.0),
+                    sender,
+                ),
+            )
+
+        time_result = resolve_message_timestamp([
+            {
+                "timestamp": item.get("_original_send_time"),
+                "time_source": item.get("time_source") or (
+                    "explicit" if item.get("_original_send_time") else "unknown"
+                ),
+                "time_status": item.get("time_status") or (
+                    "RECOGNIZED" if item.get("_original_send_time") else "UNKNOWN"
+                ),
+                "conflicting_timestamps": item.get("conflicting_timestamps", []),
+            }
+            for item in group
+        ])
+        primary["_send_time"] = time_result["timestamp"]
+        primary["_timestamp_status"] = time_result["time_status"]
+        primary["timestamp"] = time_result["timestamp"] or _UNKNOWN_TIME_LABEL
+        primary["time_source"] = time_result["time_source"]
+        primary["conflicting_timestamps"] = time_result["conflicting_timestamps"]
 
         all_sources = [source for item in group for source in item["_sources"]]
         all_sources.sort(key=lambda item: (
@@ -386,114 +439,19 @@ def _deduplicate_adjacent_messages(
     return canonical
 
 
-def _time_sort_key(value: str) -> tuple[int, Any] | None:
-    try:
-        parsed = datetime.fromisoformat(value.replace("Z", "+00:00"))
-    except ValueError:
-        parsed = None
-    if parsed is not None:
-        seconds = parsed.hour * 3600 + parsed.minute * 60 + parsed.second
-        seconds += parsed.microsecond / 1_000_000
-        return 0, parsed.date().toordinal() * 86400 + seconds
-
-    match = _TIME_ONLY_RE.fullmatch(value)
-    if match:
-        hour, minute, second = (int(part or 0) for part in match.groups())
-        if hour <= 23 and minute <= 59 and second <= 59:
-            return 1, hour * 3600 + minute * 60 + second
-    return 2, _WHITESPACE_RE.sub("", value)
-
-
 def _source_key(message: dict[str, Any]) -> tuple[int, int]:
     return message["_source_image"], message["_source_index"]
 
 
-def _relative_order_position(
-    previous_rank: int | None,
-    next_rank: int | None,
-    timed_count: int,
-) -> float:
-    if previous_rank is not None and next_rank is not None:
-        return (previous_rank + next_rank) / 2.0
-    if previous_rank is not None:
-        return previous_rank + 0.5
-    if next_rank is not None:
-        return next_rank - 0.5
-    return timed_count / 2.0
-
-
 def _rebuild_message_order(messages: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    """Sort trusted times first and insert unknown-time messages by observed order."""
+    """Preserve sequence order established by source images and message positions."""
     if not messages:
         return []
-
-    timed_messages = [message for message in messages if message.get("_send_time")]
-    timed_messages.sort(key=lambda item: (
-        _time_sort_key(item["_send_time"]), _source_key(item),
-    ))
-    rank_by_id = {message["_canonical_id"]: rank for rank, message in enumerate(timed_messages)}
-    timed_count = len(timed_messages)
-
-    image_sequences: dict[int, list[tuple[int, int]]] = {}
-    source_timed: list[tuple[tuple[int, int], int]] = []
-    for message in messages:
-        canonical_id = message["_canonical_id"]
-        for source in message["_sources"]:
-            image_index = source["source_image_index"]
-            source_index = source["source_index"]
-            image_sequences.setdefault(image_index, []).append((source_index, canonical_id))
-            if canonical_id in rank_by_id:
-                source_timed.append(((image_index, source_index), rank_by_id[canonical_id]))
-    for sequence in image_sequences.values():
-        sequence.sort()
-    source_timed.sort(key=lambda item: item[0])
-
-    ordering_position: dict[int, float] = {
-        message["_canonical_id"]: float(rank)
-        for rank, message in enumerate(timed_messages)
-    }
-    for message in messages:
-        canonical_id = message["_canonical_id"]
-        if canonical_id in rank_by_id:
-            continue
-        positions: list[float] = []
-        for source in message["_sources"]:
-            sequence = image_sequences[source["source_image_index"]]
-            local_position = next(
-                index for index, (source_index, _) in enumerate(sequence)
-                if source_index == source["source_index"]
-            )
-            previous_rank = next((
-                rank_by_id[item_id]
-                for _, item_id in reversed(sequence[:local_position])
-                if item_id in rank_by_id
-            ), None)
-            next_rank = next((
-                rank_by_id[item_id]
-                for _, item_id in sequence[local_position + 1:]
-                if item_id in rank_by_id
-            ), None)
-            if previous_rank is not None or next_rank is not None:
-                positions.append(_relative_order_position(previous_rank, next_rank, timed_count))
-
-        if not positions:
-            source_position = _source_key(message)
-            previous_rank = next((rank for key, rank in reversed(source_timed) if key < source_position), None)
-            next_rank = next((rank for key, rank in source_timed if key > source_position), None)
-            if previous_rank is not None or next_rank is not None:
-                positions.append(_relative_order_position(previous_rank, next_rank, timed_count))
-
-        ordering_position[canonical_id] = median(positions) if positions else timed_count / 2.0
-
-    ordered = sorted(messages, key=lambda item: (
-        ordering_position[item["_canonical_id"]],
-        item.get("timestamp_seconds") is None,
-        item.get("timestamp_seconds") if item.get("timestamp_seconds") is not None else 0.0,
-        _source_key(item),
-    ))
+    ordered = sorted(messages, key=_source_key)
     result: list[dict[str, Any]] = []
-    for message in ordered:
+    for sequence_index, message in enumerate(ordered):
         public_message = {
+            "sequence_index": sequence_index,
             "sender": message["sender"],
             "timestamp": message.get("timestamp") or _UNKNOWN_TIME_LABEL,
             "time_status": message.get("_timestamp_status", "UNKNOWN"),
@@ -508,8 +466,8 @@ def _rebuild_message_order(messages: list[dict[str, Any]]) -> list[dict[str, Any
             "direction": message.get("direction"),
             "sources": message.get("_sources", []),
         }
-        if message.get("_conflicting_timestamps"):
-            public_message["conflicting_timestamps"] = message["_conflicting_timestamps"]
+        if message.get("conflicting_timestamps"):
+            public_message["conflicting_timestamps"] = message["conflicting_timestamps"]
         result.append(public_message)
     return result
 

@@ -3,17 +3,62 @@
 from __future__ import annotations
 
 import re
-from datetime import date, datetime
+import unicodedata
+from datetime import date
 from difflib import SequenceMatcher
-from statistics import median
 from typing import Any
 
 from utils.message_time_correction import correct_message_timestamps
-from utils.timestamp_json_completion import complete_message_timestamps
 
 
 _TIME_FIELDS = ("timestamp_raw", "timestamp", "time_anchor", "time_precision", "time_source")
 _UNKNOWN_SENDERS = {"", "unknown", "未识别", "未知"}
+_SENDER_SENTENCE_PUNCTUATION = set("，。！？；：、,.!?;:")
+
+
+def resolve_message_timestamp(observations: list[dict[str, Any]]) -> dict[str, Any]:
+    """Resolve timestamp observations without choosing arbitrarily on conflict."""
+    valid = [
+        item for item in observations
+        if item.get("timestamp") and item.get("time_source") != "unknown"
+    ]
+    values = sorted({str(item["timestamp"]) for item in valid})
+    if not values:
+        return {
+            "timestamp": None,
+            "time_status": "UNKNOWN",
+            "time_source": "unknown",
+            "time_anchor": None,
+            "time_precision": "unknown",
+            "conflicting_timestamps": [],
+        }
+    if len(values) > 1 or any(item.get("time_status") == "CONFLICT" for item in observations):
+        conflicts = sorted(set(values).union(*(
+            set(map(str, item.get("conflicting_timestamps") or []))
+            for item in observations
+        )))
+        return {
+            "timestamp": None,
+            "time_status": "CONFLICT",
+            "time_source": "conflict",
+            "time_anchor": None,
+            "time_precision": "unknown",
+            "conflicting_timestamps": conflicts,
+        }
+
+    timestamp = values[0]
+    matching = [item for item in valid if str(item["timestamp"]) == timestamp]
+    selected = next((item for item in matching if item.get("time_source") == "explicit"), matching[0])
+    statuses = {str(item.get("time_status") or "").upper() for item in matching}
+    status = "INHERITED" if statuses == {"INHERITED"} else "RECOGNIZED"
+    return {
+        "timestamp": timestamp,
+        "time_status": status,
+        "time_source": selected.get("time_source") or status.casefold(),
+        "time_anchor": selected.get("time_anchor"),
+        "time_precision": selected.get("time_precision") or "unknown",
+        "conflicting_timestamps": [],
+    }
 
 
 def correct_ocr_record_timestamps(
@@ -76,7 +121,50 @@ def _position_y(position: Any) -> float | None:
 
 
 def _normalized_text(value: Any) -> str:
-    return re.sub(r"\s+", "", str(value or "")).strip()
+    compact = re.sub(r"\s+", "", str(value or "")).casefold()
+    return "".join(char for char in compact if not unicodedata.category(char).startswith("P"))
+
+
+def _is_sender_identity(value: Any) -> bool:
+    sender = str(value or "").strip()
+    if not sender or sender.casefold() in _UNKNOWN_SENDERS | {"none", "null"}:
+        return False
+    return len(sender) <= 12 and not any(char in sender for char in _SENDER_SENTENCE_PUNCTUATION)
+
+
+def _message_text_variants(message: dict[str, Any]) -> set[str]:
+    sender = _normalized_text(message.get("sender"))
+    content = _normalized_text(message.get("content"))
+    variants = {content} if content else set()
+    if sender and content and not _is_sender_identity(message.get("sender")):
+        variants.add(sender + content)
+    return variants
+
+
+def _senders_compatible(left: dict[str, Any], right: dict[str, Any]) -> bool:
+    left_sender = str(left.get("sender") or "").strip()
+    right_sender = str(right.get("sender") or "").strip()
+    if left_sender == right_sender:
+        return True
+    return not _is_sender_identity(left_sender) or not _is_sender_identity(right_sender)
+
+
+def _source_frame_key(message: dict[str, Any]) -> tuple[str, Any]:
+    frame_index = message.get("frame_index")
+    if frame_index is not None:
+        try:
+            return "frame", int(frame_index)
+        except (TypeError, ValueError):
+            pass
+    source_file = str(message.get("source_file") or "")
+    if source_file:
+        return "file", source_file
+    return "record", int(message.get("record_id") or 0)
+
+
+def _source_observation_unit(message: dict[str, Any]) -> tuple[int, tuple[str, Any]]:
+    """Keep distinct messages from one source frame in the same OCR record apart."""
+    return int(message["record_id"]), _source_frame_key(message)
 
 
 def normalize_ocr_records(
@@ -132,7 +220,12 @@ def normalize_ocr_records(
                 "content": content, "msg_type": str(raw.get("msg_type") or "text").strip(),
                 "confidence": raw.get("confidence", raw.get("ocr_confidence")),
                 **{key: item.get(key) for key in _TIME_FIELDS},
-                "time_status": "RECOGNIZED" if item.get("timestamp") and item.get("time_source") != "unknown" else "UNKNOWN",
+                "time_status": (
+                    "UNKNOWN" if not item.get("timestamp") or item.get("time_source") == "unknown"
+                    else "INHERITED" if item.get("time_source") == "inherited"
+                    else "RECOGNIZED"
+                ),
+                "conflicting_timestamps": raw.get("conflicting_timestamps", []),
             })
     return normalized
 
@@ -143,7 +236,9 @@ def match_message_entities(
 ) -> list[list[int]]:
     """Match observations conservatively; sender and raw time are supporting evidence."""
     parent = list(range(len(observations)))
-    records: dict[int, set[int]] = {i: {int(item["record_id"])} for i, item in enumerate(observations)}
+    source_units: dict[int, set[tuple[int, tuple[str, Any]]]] = {
+        i: {_source_observation_unit(item)} for i, item in enumerate(observations)
+    }
 
     def find(index: int) -> int:
         while parent[index] != index:
@@ -153,17 +248,22 @@ def match_message_entities(
 
     candidates: list[tuple[float, int, int]] = []
     for left_index, left in enumerate(observations):
-        left_text = _normalized_text(left.get("content"))
-        if not left_text:
+        left_texts = _message_text_variants(left)
+        if not left_texts:
             continue
         for right_index in range(left_index + 1, len(observations)):
             right = observations[right_index]
-            if left["record_id"] == right["record_id"] or left.get("msg_type") != right.get("msg_type"):
+            if _source_observation_unit(left) == _source_observation_unit(right):
                 continue
-            right_text = _normalized_text(right.get("content"))
-            if not right_text:
+            if left.get("msg_type") != right.get("msg_type") or not _senders_compatible(left, right):
                 continue
-            similarity = SequenceMatcher(None, left_text, right_text).ratio()
+            right_texts = _message_text_variants(right)
+            if not right_texts:
+                continue
+            similarity = max(
+                SequenceMatcher(None, left_text, right_text).ratio()
+                for left_text in left_texts for right_text in right_texts
+            )
             if similarity < similarity_threshold:
                 continue
             same_frame = left.get("source_file") == right.get("source_file")
@@ -184,10 +284,10 @@ def match_message_entities(
     candidates.sort(reverse=True)
     for _, left_index, right_index in candidates:
         left_root, right_root = find(left_index), find(right_index)
-        if left_root == right_root or records[left_root] & records[right_root]:
+        if left_root == right_root or source_units[left_root] & source_units[right_root]:
             continue
         parent[right_root] = left_root
-        records[left_root].update(records[right_root])
+        source_units[left_root].update(source_units[right_root])
     groups: dict[int, list[int]] = {}
     for index in range(len(observations)):
         groups.setdefault(find(index), []).append(index)
@@ -204,45 +304,55 @@ def fuse_message_entities(
         items = [observations[index] for index in group]
         items.sort(key=lambda item: (item.get("sequence_role") != "secondary", item.get("frame_index") or 0, item["record_id"], item["message_index"]))
         preferred = next((item for item in items if item.get("sequence_role") == "secondary"), items[0])
-        sender_item = next((item for item in items if item.get("sequence_role") == "secondary" and item.get("sender", "").casefold() not in _UNKNOWN_SENDERS), None)
-        if sender_item is None:
-            sender_item = next((item for item in items if item.get("sender", "").casefold() not in _UNKNOWN_SENDERS), preferred)
-        content_item = next((item for item in items if item.get("sequence_role") == "secondary" and item.get("content")), None)
-        if content_item is None:
-            def content_quality(item: dict[str, Any]) -> tuple[int, float]:
-                try:
-                    confidence = float(item.get("confidence") or 0)
-                except (TypeError, ValueError):
-                    confidence = 0.0
-                return len(item.get("content", "")), confidence
+        sender_candidates = [item for item in items if _is_sender_identity(item.get("sender"))]
+        def sender_quality(item: dict[str, Any]) -> tuple[int, float, bool]:
+            try:
+                confidence = float(item.get("confidence") or 0)
+            except (TypeError, ValueError):
+                confidence = 0.0
+            return (
+            sum(1 for other in items if other.get("sender") == item.get("sender")),
+            confidence,
+            item.get("sequence_role") == "secondary",
+            )
 
-            content_item = max(items, key=content_quality)
-        timestamp_values = sorted({str(item["timestamp"]) for item in items if item.get("timestamp") and item.get("time_source") != "unknown"})
-        explicit = [item for item in items if item.get("time_source") == "explicit" and item.get("timestamp")]
-        inherited = [item for item in items if item.get("time_source") == "inherited" and item.get("timestamp")]
-        time_candidates = explicit or inherited
-        conflicts = timestamp_values if len(timestamp_values) > 1 else []
-        selected_time = time_candidates[0] if time_candidates and not conflicts else None
+        sender_item = max(sender_candidates, key=sender_quality, default=None)
+        if sender_item is None:
+            sender_item = preferred
+        content_item = next((item for item in items if item.get("sequence_role") == "secondary" and item.get("content")), None)
+        def content_candidate(item: dict[str, Any]) -> str:
+            content = str(item.get("content") or "").strip()
+            sender = str(item.get("sender") or "").strip()
+            if content and sender and not _is_sender_identity(sender):
+                return f"{sender}{content}"
+            return content
+
+        def content_quality(item: dict[str, Any]) -> tuple[int, float, bool]:
+            try:
+                confidence = float(item.get("confidence") or 0)
+            except (TypeError, ValueError):
+                confidence = 0.0
+            return len(content_candidate(item)), confidence, item.get("sequence_role") == "secondary"
+
+        content_item = max(items, key=content_quality, default=content_item)
+        time_result = resolve_message_timestamp(items)
         sources = [{key: item.get(key) for key in (
             "record_id", "message_index", "sequence_role", "source_file", "ocr_source_file",
             "frame_index", "timestamp_seconds", "direction", "position", "timestamp_raw",
+            "time_source", "time_status", "time_anchor", "time_precision",
+            "conflicting_timestamps",
         )} for item in items]
         messages.append({
             "sender": sender_item.get("sender") or "未识别",
-            "timestamp": selected_time or "未找到上下文时间",
+            **time_result,
             "timestamp_raw": preferred.get("timestamp_raw"),
-            "time_status": "CONFLICT" if conflicts else "RECOGNIZED" if selected_time else "UNKNOWN",
-            "time_source": selected_time.get("time_source") if selected_time else ("conflict" if conflicts else "unknown"),
-            "time_anchor": selected_time.get("time_anchor") if selected_time else None,
-            "time_precision": selected_time.get("time_precision") if selected_time else "unknown",
-            "content": content_item.get("content") or "", "msg_type": content_item.get("msg_type") or "text",
+            "content": content_candidate(content_item), "msg_type": content_item.get("msg_type") or "text",
             "position": preferred.get("position"), "source_file": preferred.get("source_file", ""),
             "ocr_source_file": preferred.get("ocr_source_file", ""),
             "frame_index": preferred.get("frame_index"),
             "timestamp_seconds": preferred.get("timestamp_seconds"),
             "sequence_role": preferred.get("sequence_role"), "direction": preferred.get("direction"),
             "sources": sources,
-            **({"conflicting_timestamps": conflicts} if conflicts else {}),
         })
     return messages
 
@@ -258,15 +368,6 @@ def reconcile_chat_messages(
     observations = normalize_ocr_records(primary_records, secondary_records, source_mappings, reference_date, debug)
     groups = match_message_entities(observations)
     messages = fuse_message_entities(observations, groups)
-
-    def timestamp_key(value: Any) -> tuple[int, str]:
-        if not isinstance(value, str):
-            return 1, str(value or "")
-        try:
-            parsed = datetime.fromisoformat(value.strip().replace("Z", "+00:00"))
-        except ValueError:
-            return 1, value
-        return 0, parsed.isoformat()
 
     def observation_source_key(observation_index: int) -> tuple:
         observation = observations[observation_index]
@@ -287,112 +388,17 @@ def reconcile_chat_messages(
             int(observation["record_id"]), int(observation["message_index"]),
         )
 
-    # Recognized chat timestamps define the timeline. Video frame order is not
-    # used to reorder these anchors; it is only a last-resort context key below.
-    known_indices = [
-        index for index, message in enumerate(messages)
-        if message.get("time_status") == "RECOGNIZED" and message.get("timestamp")
-    ]
-    known_indices.sort(key=lambda index: (
-        timestamp_key(messages[index].get("timestamp")),
-        min((observation_source_key(item) for item in groups[index]), default=(float("inf"),)),
-    ))
-    rank_by_message = {message_index: rank for rank, message_index in enumerate(known_indices)}
-    observation_to_message = {
-        observation_index: message_index
-        for message_index, group in enumerate(groups)
-        for observation_index in group
-    }
-
-    sequences_by_record: dict[int, list[int]] = {}
-    for observation_index, observation in enumerate(observations):
-        sequences_by_record.setdefault(int(observation["record_id"]), []).append(observation_index)
-    for sequence in sequences_by_record.values():
-        sequence.sort(key=lambda item: int(observations[item]["message_index"]))
-
-    order_candidates: dict[int, list[float]] = {index: [] for index in range(len(messages))}
-    for sequence in sequences_by_record.values():
-        known_positions = [
-            (position, rank_by_message[observation_to_message[observation_index]])
-            for position, observation_index in enumerate(sequence)
-            if observation_to_message[observation_index] in rank_by_message
-        ]
-        if not known_positions:
-            continue
-
-        # Place each unanchored run proportionally between its nearest known
-        # messages in this screenshot/merged image, preserving local OCR order.
-        boundaries = [(-1, known_positions[0][0], None, known_positions[0][1])]
-        boundaries.extend(
-            (left_position, right_position, left_rank, right_rank)
-            for (left_position, left_rank), (right_position, right_rank)
-            in zip(known_positions, known_positions[1:])
+    def message_sequence_key(message_index: int) -> tuple:
+        group = groups[message_index]
+        primary = [item for item in group if observations[item].get("sequence_role") != "secondary"]
+        candidates = primary or group
+        return min(
+            (observation_source_key(item) for item in candidates),
+            default=(float("inf"),),
         )
-        boundaries.append((known_positions[-1][0], len(sequence), known_positions[-1][1], None))
-        for left_position, right_position, left_rank, right_rank in boundaries:
-            if left_rank is not None and right_rank is not None and right_rank <= left_rank:
-                # The screenshot's local order conflicts with trusted chat time;
-                # do not let that observation overturn the timestamp anchors.
-                continue
-            run = [
-                position for position in range(left_position + 1, right_position)
-                if observation_to_message[sequence[position]] not in rank_by_message
-            ]
-            for offset, position in enumerate(run, start=1):
-                message_index = observation_to_message[sequence[position]]
-                if left_rank is not None and right_rank is not None:
-                    rank = left_rank + (right_rank - left_rank) * offset / (len(run) + 1)
-                elif right_rank is not None:
-                    rank = right_rank - (len(run) - offset + 1)
-                elif left_rank is not None:
-                    rank = left_rank + offset
-                else:
-                    continue
-                order_candidates[message_index].append(float(rank))
 
-    # For messages with no local screenshot anchor, use the nearest known
-    # source-frame context as weak evidence, never as the primary timeline.
-    known_sources = sorted(
-        (observation_source_key(observation_index), rank_by_message[message_index])
-        for message_index, group in enumerate(groups)
-        if message_index in rank_by_message
-        for observation_index in group
-    )
-    for message_index, group in enumerate(groups):
-        if message_index in rank_by_message or order_candidates[message_index]:
-            continue
-        for observation_index in group:
-            source_key = observation_source_key(observation_index)
-            previous = next((rank for key, rank in reversed(known_sources) if key < source_key), None)
-            following = next((rank for key, rank in known_sources if key > source_key), None)
-            if previous is not None and following is not None:
-                order_candidates[message_index].append((previous + following) / 2.0)
-            elif previous is not None:
-                order_candidates[message_index].append(previous + 0.5)
-            elif following is not None:
-                order_candidates[message_index].append(following - 0.5)
-
-    def message_source_key(message_index: int) -> tuple:
-        return min((observation_source_key(item) for item in groups[message_index]),
-                   default=(float("inf"),))
-
-    order_position = {
-        index: float(rank) for index, rank in rank_by_message.items()
-    }
-    for index in range(len(messages)):
-        if index not in order_position:
-            order_position[index] = (
-                median(order_candidates[index]) if order_candidates[index]
-                else float(len(known_indices))
-            )
-    ordered_indices = sorted(
-        range(len(messages)),
-        key=lambda index: (
-            order_position[index],
-            message_source_key(index),
-            index,
-        ),
-    )
+    ordered_indices = sorted(range(len(messages)), key=message_sequence_key)
     messages = [messages[index] for index in ordered_indices]
-    complete_message_timestamps(messages)
+    for sequence_index, message in enumerate(messages):
+        message["sequence_index"] = sequence_index
     return messages
