@@ -20,7 +20,7 @@ conversation = data.get("conversation")
 
 # 按时间、发送人、内容输出
 for msg in conversation:
-    timestamp = msg.get("timestamp", "未找到上下文时间")
+    timestamp = msg.get("message_date", "未找到上下文时间")
     if isinstance(timestamp, dict):
         timestamp = timestamp.get("timestamp", "未找到上下文时间")
     sender = msg.get("sender", "未知")

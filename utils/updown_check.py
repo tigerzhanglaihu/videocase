@@ -2,6 +2,11 @@ import cv2
 import numpy as np
 from pathlib import Path
 
+from loguru import logger
+
+from utils.chat_frame import save_image
+from utils.paddleocr_main import run_ocr_raw
+
 
 def _load_image(image):
     """加载图片，统一转换为灰度图。"""
@@ -82,10 +87,113 @@ def _detect_bottom_boundary(gray):
     return boundary
 
 
-def calculate_chat_ui_bounds(image, debug=False):
+def recognize_recipient(image, top_y, ocr_engine=None, debug=False,
+                        debug_path="topdebug.png"):
+    """从顶部区域 OCR 结果中，选择最靠近底部边界中点的文字框。
+
+    ocr_engine 为空时复用 paddleocr_main 的进程级单例，与 ocr_Chat 使用同一个
+    PaddleOCR 实例和全局锁。debug=True 时输出日志，并把带 OCR 文字框和目标点
+    的顶部截图保存到 debug_path（默认 topdebug.png）。
+    """
+    original, _ = _load_image(image)
+    h, w = original.shape[:2]
+
+    # debug 同时控制日志与 topdebug.png；False 时不产生任何输出。
+    log = logger.debug if debug else (lambda *args, **kwargs: None)
+
+    # 保留顶部区域完整宽度，避免长接收者名称被裁断。
+    region = original[:top_y, :]
+
+    log(
+        "[recipient] crop top_y={} region={}x{} source={}x{} engine={}",
+        top_y, region.shape[1], region.shape[0], w, h,
+        "shared" if ocr_engine is None else "injected",
+    )
+
+    result = run_ocr_raw(region, cls=True, engine=ocr_engine)
+    lines = (result or [[]])[0] or []
+    log("[recipient] pages={} lines={}", len(result or []), len(lines))
+
+    # 目标点：顶部区域底边的水平中点。
+    target_x = w / 2
+    target_y = top_y
+
+    annotated = region.copy() if debug else None
+    if annotated is not None:
+        marker_x = int(round(target_x))
+        marker_y = min(int(round(target_y)), max(0, top_y - 1))
+        cv2.drawMarker(annotated, (marker_x, marker_y), (255, 0, 255),
+                       cv2.MARKER_CROSS, 14, 2)
+
+    best_text = ""
+    best_key = None
+    best_index = None
+    best_points = None
+    drawn = []
+
+    for index, line in enumerate(lines):
+        if not line or len(line) < 2 or not line[0] or not line[1]:
+            continue
+
+        box = line[0]
+        text = str(line[1][0]).strip()
+        confidence = float(line[1][1])
+
+        if not text:
+            continue
+
+        points = np.asarray(box).reshape(-1, 2).astype(int)
+        xs = [point[0] for point in box]
+        ys = [point[1] for point in box]
+
+        left, right = min(xs), max(xs)
+        top, bottom = min(ys), max(ys)
+
+        # 计算目标点到文字框矩形的距离。
+        # 如果接收者名称较长并横跨中心点，水平距离为 0，不会因文字长度被惩罚。
+        dx = max(left - target_x, 0, target_x - right)
+        dy = max(top - target_y, 0, target_y - bottom)
+        distance = (dx ** 2 + dy ** 2) ** 0.5
+
+        log(
+            "[recipient] line={} text={!r} score={} box={} distance={:.1f}",
+            index, text, confidence, box, distance,
+        )
+
+        # 优先选择几何距离最近的文字框；距离相同时选择置信度更高的结果。
+        key = (distance, -confidence)
+        if best_key is None or key < best_key:
+            best_key = key
+            best_text = text
+            best_index = index
+            best_points = points
+
+        if annotated is not None:
+            cv2.polylines(annotated, [points], True, (0, 180, 0), 2)
+            label = f"#{index} {confidence:.2f}"
+            cv2.putText(annotated, label, (int(points[:, 0].min()), max(12, int(points[:, 1].min()) - 4)),
+                        cv2.FONT_HERSHEY_SIMPLEX, 0.5, (0, 140, 255), 1,
+                        cv2.LINE_AA)
+            drawn.append((points, label))
+
+    log(
+        "[recipient] chosen index={} text={!r} key=(distance, -score)={}",
+        best_index, best_text, best_key,
+    )
+
+    if annotated is not None:
+        if best_points is not None:
+            cv2.polylines(annotated, [best_points], True, (0, 0, 255), 3)
+        save_image(annotated, debug_path)
+        log("[recipient] saved={}", debug_path)
+
+    return best_text
+
+def calculate_chat_ui_bounds(image, debug=False, ocr_engine=None, with_recipient=False):
     """
     输入：
         图片路径 或 OpenCV BGR ndarray
+        with_recipient=True 时才会识别顶部接收者（会触发一次 OCR）
 
     输出：
         {
@@ -115,6 +223,11 @@ def calculate_chat_ui_bounds(image, debug=False):
         )
     }
 
+    if with_recipient or ocr_engine is not None:
+        result["recipient"] = recognize_recipient(
+            original, top_y, ocr_engine, debug=debug
+        )
+
     if debug:
         output = original.copy()
         # 红色：顶部边界
@@ -141,11 +254,11 @@ def calculate_chat_ui_bounds(image, debug=False):
 
 if __name__ == "__main__":
 
-    image_path =r"F:\video_ocr\artifacts\middle.jpg"
+    image_path =r"F:\video_ocr\artifacts\keyframes\1a9d9ac108c782ffaaab5ba928e4039f\20261212_213435_615866_de185b05\keyframes_reverse\frame_61_6.100s.png"
 
     result = calculate_chat_ui_bounds(
         image_path,
-        debug=True
+        debug=False,
+        with_recipient=True
     )
-
     print(result)
