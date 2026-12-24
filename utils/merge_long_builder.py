@@ -421,6 +421,8 @@ def merge_up_down_chat_images(
     down_dir: Optional[str],
     merge_dir: str,
     debug: bool = False,
+    *,
+    content_only: bool = False,
 ) -> Dict:
     """
     输入 up_dir、down_dir、merge_dir 与 debug 参数：
@@ -453,7 +455,8 @@ def merge_up_down_chat_images(
                primary_frames=len(primary_raw), secondary=secondary_role,
                secondary_frames=len(secondary_raw))
 
-    top_bar, bottom_bar = _detect_fixed_bars(primary_raw)
+    # 已裁正文直接参与拼接，避免二次扣除上下栏。
+    top_bar, bottom_bar = (0, 0) if content_only else _detect_fixed_bars(primary_raw)
     _debug_log(debug, "fixed_bars_detected", top=top_bar, bottom=bottom_bar,
                source_size=primary_raw[0][1].shape[:2])
     primary_bodies = [

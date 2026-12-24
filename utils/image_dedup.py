@@ -19,6 +19,8 @@ def filter_similar_images(
     output_dir: str | Path,
     similarity_threshold: float = 0.95,
     debug: bool = False,
+    *,
+    excluded_names: set[str] | None = None,
 ) -> dict[str, int | list[str]]:
     """Copy non-duplicate images, comparing each image with the last kept one.
 
@@ -26,7 +28,7 @@ def filter_similar_images(
     retained as the initial baseline. A later image is filtered only when its
     pHash similarity to the baseline is strictly greater than the threshold.
     An unreadable image is retained conservatively and does not replace the
-    pHash baseline.
+    pHash baseline. Excluded filenames are skipped before choosing any baseline.
     """
     source = Path(input_dir).expanduser().resolve()
     target = Path(output_dir).expanduser().resolve()
@@ -53,6 +55,7 @@ def filter_similar_images(
         (
             path for path in source.iterdir()
             if path.is_file() and path.suffix.lower() in IMAGE_EXTENSIONS
+            and (not excluded_names or path.name not in excluded_names)
         ),
         key=frame_file_sort_key,
     )

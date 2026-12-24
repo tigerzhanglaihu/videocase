@@ -10,7 +10,10 @@ from typing import Any
 from loguru import logger
 
 from utils.chat_summary_rebuilder import rebuild_chat_messages
-from utils.ocr_long_chat import parse_chat_paddle27
+from utils.chat_frame import read_image
+from utils.ocr_frame import ocr_frame
+from utils.ocr_long_chat import ocr_long_pic
+from utils.updown_check import calculate_chat_ui_bounds
 from utils.frame_sort import frame_file_sort_key
 
 _IMAGE_EXTENSIONS = {".png", ".jpg", ".jpeg", ".webp", ".bmp"}
@@ -141,6 +144,18 @@ def rebuild_chat_ocr(
     if not main_paths or not second_paths:
         raise ValueError("主图片文件夹和次图片文件夹都必须至少包含一张图片")
 
+    # 目录顺序不决定图片类型，拼接器生成的 merged_long_* 已去掉标题栏和输入栏。
+    def is_merged(path: Path) -> bool:
+        return re.fullmatch(r"merged_long_\d+", path.stem, re.IGNORECASE) is not None
+
+    first_frame = next((p for p in main_paths + second_paths if not is_merged(p)), None)
+    recipient = None
+    top_margin_ratio = bottom_margin_ratio = 0.0
+    if first_frame is not None:
+        bounds = calculate_chat_ui_bounds(read_image(first_frame), with_recipient=True)
+        recipient = bounds["recipient"]
+        top_margin_ratio = bounds["top_ratio"]
+        bottom_margin_ratio = bounds["bottom_ratio"]
     logger.info("聊天重建开始: main_images={} secondary_images={} scroll_type={}",
                 len(main_paths), len(second_paths), scroll_type)
     records_by_folder: list[list[dict[str, Any]]] = [[], []]
@@ -148,7 +163,14 @@ def rebuild_chat_ocr(
     for folder_index, paths in enumerate((main_paths, second_paths)):
         for path in paths:
             frame_index = len(debug_records)
-            raw = parse_chat_paddle27(str(path), debug=debugflag)
+            if is_merged(path):
+                raw = ocr_long_pic(path, recipient=recipient, debug=debugflag)
+            else:
+                raw = ocr_frame(
+                    path, recipient=recipient, platform="GENERIC",
+                    top_margin_ratio=top_margin_ratio,
+                    bottom_margin_ratio=bottom_margin_ratio, debug=debugflag,
+                )
             record = _to_rebuild_record(raw, frame_index, path)
             records_by_folder[folder_index].append(record)
             debug_records.append(record)

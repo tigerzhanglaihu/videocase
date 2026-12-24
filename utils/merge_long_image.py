@@ -1,6 +1,6 @@
-"""Merge one directional chat-keyframe directory into continuous long images.
+"""Merge chat keyframes into continuous long images.
 
-Direction semantics (deliberately only two values):
+Directions refer to canvas growth, independently of how the frames were selected.
 
 ``down``
     The accumulated image grows downwards.  The canvas bottom edge is matched
@@ -14,28 +14,23 @@ from __future__ import annotations
 
 import json
 import re
+from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
 
 import cv2
 import numpy as np
 from loguru import logger
+from utils.chat_frame import read_image
 from utils.frame_sort import frame_file_sort_key
+from utils.updown_check import content_bounds
+from utils.video_ffmpeg import estimate_vertical_shift
 
 Direction = Literal["up", "down"]
 _DIRECTIONS: tuple[Direction, ...] = ("up", "down")
 
 _IMAGE_SUFFIXES = {".jpg", ".jpeg", ".png", ".bmp", ".webp"}
 _OUTPUT_IMAGE_PATTERN = re.compile(r"merged_long_\d+\.jpg\Z")
-
-# Fixed UI bar detection.
-_STATIC_ROW_STD = 3.5
-_MIN_BAR_RATIO = 0.02
-_MIN_BAR_CHANGE_RATIO = 0.03
-_TOP_BAR_SCAN_RATIO = 0.18
-_BOTTOM_BAR_SCAN_RATIO = 0.20
-_DEFAULT_TOP_BAR_RATIO = 0.09
-_DEFAULT_BOTTOM_BAR_RATIO = 0.08
 
 # Adjacent-frame overlap matching.
 _EDGE_MARGIN_RATIO = 0.10
@@ -46,6 +41,7 @@ _TEMPLATE_SCORE_THRESHOLD = 0.78
 _OVERLAP_SCORE_THRESHOLD = 0.60
 _SEAM_PREFERENCE_PX = 10
 _MIN_TEMPLATE_STD = 2.0
+_MOTION_TOLERANCE_PX = 2
 
 # Near-duplicate adjacent frames (static video / re-extracted keyframe).
 _DUPLICATE_THUMB_SIZE = (160, 280)
@@ -75,8 +71,9 @@ def _read_frames(
     )
     loaded: list[tuple[str, np.ndarray]] = []
     for path in paths:
-        image = cv2.imread(str(path))
-        if image is None:
+        try:
+            image = read_image(path)
+        except ValueError:
             _log(debug, "unreadable_image", path=str(path))
             continue
         loaded.append((path.name, image))
@@ -101,61 +98,6 @@ def _read_frames(
             continue
         frames.append((name, image))
     return frames
-
-
-def _body_bounds(frames: list[tuple[str, np.ndarray]]) -> tuple[int, int]:
-    """Estimate fixed top/bottom UI bars so they do not dominate overlap matching."""
-    height, width = frames[0][1].shape[:2]
-    default_top = int(height * _DEFAULT_TOP_BAR_RATIO)
-    default_bottom = int(height * _DEFAULT_BOTTOM_BAR_RATIO)
-
-    # With fewer than two samples every row has zero temporal variance.  The bar
-    # scan would then run to its limits and crop 18% + 20% of the picture, so
-    # fall back to the documented default bar heights instead.
-    if len(frames) < 2:
-        return default_top, default_bottom
-
-    sample_indices = np.linspace(0, len(frames) - 1, min(8, len(frames)), dtype=int)
-    gray_stack = np.stack(
-        [cv2.cvtColor(frames[index][1], cv2.COLOR_BGR2GRAY) for index in sample_indices]
-    )
-    margin = max(1, int(width * 0.05))
-    region = gray_stack[:, :, margin:width - margin] if width > 2 * margin + 1 else gray_stack
-    row_std = np.std(region, axis=0).mean(axis=1)
-
-    # Every row is static across all samples: the folder holds one repeated
-    # picture, not a scrolling chat.  Do not trust the scan.
-    if row_std.size == 0 or float(row_std.max()) < _STATIC_ROW_STD:
-        return default_top, default_bottom
-
-    min_bar = max(1, int(height * _MIN_BAR_RATIO))
-    min_change = int(height * _MIN_BAR_CHANGE_RATIO)
-
-    top_limit = max(1, int(height * _TOP_BAR_SCAN_RATIO))
-    top = 0
-    for row in range(top_limit):
-        if row_std[row] < _STATIC_ROW_STD:
-            top = row + 1
-        elif top >= min_change:
-            break
-    # Reaching the scan limit means "never found the end of the bar", not "the
-    # bar is 18% tall"; the fallback threshold must therefore use >=.
-    if top >= top_limit or top < min_bar:
-        top = default_top
-
-    bottom_limit = max(1, int(height * _BOTTOM_BAR_SCAN_RATIO))
-    bottom = 0
-    for row in range(height - 1, max(-1, height - 1 - bottom_limit), -1):
-        if row_std[row] < _STATIC_ROW_STD:
-            bottom = height - row
-        elif bottom >= min_change:
-            break
-    if bottom >= bottom_limit or bottom < min_bar:
-        bottom = default_bottom
-
-    if top + bottom >= height:
-        return default_top, default_bottom
-    return top, bottom
 
 
 def _thumb_gray(image: np.ndarray) -> np.ndarray:
@@ -518,17 +460,124 @@ def _join(canvas: np.ndarray, frame: np.ndarray, match: tuple[int, int, float],
     return np.vstack((frame[:frame_seam], canvas[canvas_cut:]))
 
 
+@dataclass
+class StitchPlan:
+    # 正位移表示旧气泡向上移动，新画面原点落在旧画面下方。None 表示接缝未证实。
+    links: dict[tuple[str, str], tuple[int, float] | None]
+    coverage: float
+    success_rate: float
+
+    @property
+    def rank(self) -> tuple[float, float]:
+        return self.coverage * self.success_rate, self.success_rate
+
+
+def _measure_pair(previous: np.ndarray, current: np.ndarray) -> tuple[int, float] | None:
+    if previous.shape != current.shape:
+        return None
+    if _thumb_difference(_thumb_gray(previous), _thumb_gray(current)) < _DUPLICATE_DIFF_THRESHOLD:
+        return 0, 1.0
+    dy, confidence = estimate_vertical_shift(
+        cv2.cvtColor(previous, cv2.COLOR_BGR2GRAY),
+        cv2.cvtColor(current, cv2.COLOR_BGR2GRAY),
+    )
+    if dy is not None:
+        height = previous.shape[0] - abs(dy)
+        start, other = max(0, dy), max(0, -dy)
+        score = _overlap_score(previous[start:start+height], current[other:other+height])
+        if score >= _OVERLAP_SCORE_THRESHOLD:
+            return (dy if abs(dy) > _MOTION_TOLERANCE_PX else 0), min(confidence, score)
+
+    # 关键帧跨度可能超过双条带可见范围，分别验证两个边缘的完整重叠区。
+    candidates = []
+    for direction in _DIRECTIONS:
+        match = _find_overlap(previous, current, direction, debug=False, debug_dir=None,
+                              debug_step=0, frame_name="", segment_index=0)
+        if match is not None:
+            cut, seam, score = match
+            candidates.append((cut - seam, score))
+    if not candidates:
+        return None
+    candidates.sort(key=lambda item: item[1], reverse=True)
+    if len(candidates) == 2:
+        (dy, score), (other_dy, other_score) = candidates
+        if abs(dy - other_dy) > _MOTION_TOLERANCE_PX and score - other_score < 0.03:
+            return None
+    dy, score = candidates[0]
+    return (dy if abs(dy) > _MOTION_TOLERANCE_PX else 0), score
+
+
+def plan_chat_stitching(
+    paths: list[Path], *, top_margin_ratio: float, bottom_margin_ratio: float,
+    reuse: StitchPlan | None = None,
+) -> StitchPlan:
+    """比较两路的有效新增正文高度和接缝成功率，回滚到已覆盖区域不重复计分。"""
+    links = {}
+    checked = matched = 0
+    coverage = 0.0
+    position = low = high = 0
+    previous = None
+    for path in sorted(paths, key=frame_file_sort_key):
+        image = read_image(path)
+        top, bottom = content_bounds(image.shape[0], top_margin_ratio, bottom_margin_ratio)
+        body = image[top:bottom]
+        if previous is not None:
+            name, prior = previous
+            key = (name, path.name)
+            if reuse is not None and key in reuse.links:
+                link = reuse.links[key]
+            else:
+                link = _measure_pair(prior, body)
+            links[key] = link
+            if link is None:
+                checked += 1
+                position = low = high = 0
+            elif link[0]:
+                checked += 1
+                matched += 1
+                position += link[0]
+                added = max(0, position - high, low - position)
+                coverage += added * link[1] / body.shape[0]
+                low, high = min(low, position), max(high, position)
+        previous = path.name, body
+    return StitchPlan(links, coverage, matched / checked if checked else 0.0)
+
+
+def _locate_in_segment(
+    segment: np.ndarray, body: np.ndarray, previous_y: int, link: tuple[int, float] | None,
+) -> tuple[int, float] | None:
+    """回滚时，除相邻两帧的重叠外，还要验证重新进入视口的已拼接内容。"""
+    if link is None:
+        return None
+    dy, score = link
+    origin = previous_y + dy
+    begin, end = max(0, origin), min(len(segment), origin + len(body))
+    if end <= begin:
+        return None
+    if end - begin > len(body) - abs(dy):
+        score = min(score, _overlap_score(segment[begin:end], body[begin-origin:end-origin]))
+    if score < _OVERLAP_SCORE_THRESHOLD:
+        return None
+    return origin, score
+
+
 def merge_chat_images(
     path: str | Path,
-    type: Direction,
+    type: Literal["up", "down", "auto"],
     merge_dir: str | Path,
+    *,
+    top_margin_ratio: float,
+    bottom_margin_ratio: float,
     debug: bool = False,
+    plan: StitchPlan | None = None,
+    source_y_offset: int = 0,
 ) -> dict[str, Any]:
     """Merge a single directional keyframe folder.
 
     ``down`` appends a frame below the accumulated image (canvas bottom against
     frame top); ``up`` prepends a frame above it (canvas top against frame
-    bottom).  Frames are visited by frame number, then timestamp, and only
+    bottom).  ``auto`` places each frame relative to its predecessor, including
+    when the user scrolls back over existing content. Frames are visited by video time, and only
     adjacent frames are compared: a pair that cannot be validated starts a new
     output segment instead of searching older segments.  Near-duplicate adjacent
     frames are skipped so a static screen never breaks the segment.
@@ -542,8 +591,8 @@ def merge_chat_images(
             merge_dir=str(merge_dir),
             debug_flag=debug,
         )
-    if type not in _DIRECTIONS:
-        raise ValueError("type 必须是 'up' 或 'down'")
+    if type not in (*_DIRECTIONS, "auto"):
+        raise ValueError("type 必须是 'up'、'down' 或 'auto'")
 
     source_dir = Path(path).expanduser()
     output_dir = Path(merge_dir).expanduser()
@@ -555,10 +604,11 @@ def merge_chat_images(
     if debug:
         debug_dir.mkdir(parents=True, exist_ok=True)
 
-    direction: Direction = type
-    top_bar, bottom_bar = _body_bounds(frames)
+    height = frames[0][1].shape[0]
+    top_bar, bottom_y = content_bounds(height, top_margin_ratio, bottom_margin_ratio)
+    bottom_bar = height - bottom_y
     bodies = [
-        (name, image[top_bar : image.shape[0] - bottom_bar].copy())
+        (name, image[top_bar:bottom_y].copy())
         for name, image in frames
     ]
     if debug:
@@ -573,9 +623,9 @@ def merge_chat_images(
                  source_crop_y=(top_bar, frames[frame_index - 1][1].shape[0] - bottom_bar),
                  chat_size=body.shape[:2], path=str(region_path), saved=saved)
     _log(debug, "merge_started", source=str(source_dir), output=str(output_dir),
-         direction=direction, frame_count=len(bodies),
+         direction=type, frame_count=len(bodies),
          fixed_bars=(top_bar, bottom_bar),
-         sort_policy="frame_number_then_timestamp",
+         sort_policy="timestamp_then_frame_number",
          pair_policy="adjacent_only")
     _log(debug, "frame_order", ordered_frames=[name for name, _ in bodies])
 
@@ -595,6 +645,8 @@ def merge_chat_images(
     skipped_duplicate_count = 0
     previous_frame_name = bodies[0][0]
     previous_thumb = _thumb_gray(bodies[0][1])
+    previous_y = 0
+    growth: set[Direction] = set()
 
     for step_idx, (frame_name, body) in enumerate(bodies[1:], start=2):
         thumb = _thumb_gray(body)
@@ -620,20 +672,47 @@ def merge_chat_images(
         segment = segments[segment_index]
         _log(debug, "adjacent_pair_attempt", pair=(step_idx - 1, step_idx),
              previous_frame=previous_frame_name, current_frame=frame_name,
-             direction=direction, segment=segment_index + 1,
+             direction=type, segment=segment_index + 1,
              frame_size=body.shape[:2], segment_size=segment.shape[:2])
-        match = _find_overlap(
-            segment,
-            body,
-            direction,
-            debug=debug,
-            debug_dir=debug_dir if debug else None,
-            debug_step=step_idx,
-            frame_name=frame_name,
-            segment_index=segment_index + 1,
-        )
+        if type == "auto":
+            key = (previous_frame_name, frame_name)
+            link = (plan.links[key] if plan is not None and key in plan.links
+                    else _measure_pair(bodies[step_idx - 2][1], body))
+            placement = _locate_in_segment(segment, body, previous_y, link)
+            match = None
+            if placement is not None:
+                origin, score = placement
+                if 0 <= origin <= len(segment) - len(body):
+                    previous_y = origin
+                    skipped_duplicate_count += 1
+                    actions.append({"frame": frame_name, "action": "already_covered",
+                                    "offset_y": origin, "score": round(score, 4)})
+                    previous_frame_name = frame_name
+                    continue
+                direction = "up" if origin < 0 else "down"
+                overlap = len(body) + origin if origin < 0 else len(segment) - origin
+                inset = min(_SEAM_PREFERENCE_PX, overlap // 2)
+                cut = inset if direction == "up" else len(segment) - inset
+                match = cut, cut - origin, score
+                if debug:
+                    start, end = _edge_strip(len(segment), direction, min(overlap, int(len(body) * 0.12)))
+                    margin = max(1, int(body.shape[1] * _EDGE_MARGIN_RATIO))
+                    _save_match_visualization(
+                        debug_dir, frame_name=frame_name, step=step_idx, segment_index=segment_index + 1,
+                        direction=direction, canvas=segment, frame=body,
+                        template=segment[start:end, margin:-margin], strip_start=start,
+                        match_y=start-origin, template_score=score, margin=margin,
+                        status="FOUND AND ACCEPTED: auto",
+                    )
+        else:
+            direction = type
+            match = _find_overlap(
+                segment, body, direction, debug=debug, debug_dir=debug_dir if debug else None,
+                debug_step=step_idx, frame_name=frame_name, segment_index=segment_index + 1,
+            )
 
         if match is None:
+            previous_y = 0
             segments.append(body)
             source_mappings.append([{
                 "source_file": frame_name,
@@ -657,12 +736,18 @@ def merge_chat_images(
             continue
 
         canvas_cut, frame_seam, _ = match
+        previous_y = max(0, canvas_cut - frame_seam)
+        growth.add(direction)
         if direction == "down":
             retained = []
             for source in source_mappings[segment_index]:
                 end = min(int(source["y_end"]), canvas_cut)
                 if int(source["y_start"]) < end:
-                    retained.append({**source, "y_end": end})
+                    retained.append({
+                        **source,
+                        "y_end": end,
+                        "source_y_end": source["source_y_start"] + end - source["y_start"],
+                    })
             retained.append({
                 "source_file": frame_name,
                 "y_start": canvas_cut,
@@ -747,10 +832,25 @@ def merge_chat_images(
         stale_path.unlink()
         _log(debug, "stale_output_removed", path=str(stale_path))
 
+    # 断开后不凭一次局部命中倒排整段视频。只统计实际扩展画布的接缝。
+    expansion: str = type
+    if type == "auto":
+        if len(growth) > 1:
+            expansion = "mixed"
+        elif not growth or (break_count and merged_count < max(2, break_count)):
+            expansion = "unknown"
+        else:
+            expansion = next(iter(growth))
+    # 拼接和切缝使用正文坐标，最终的来源范围指向未裁剪的原始帧。
+    if source_y_offset:
+        for segment in source_mappings:
+            for mapping in segment:
+                mapping["source_y_start"] += source_y_offset
+                mapping["source_y_end"] += source_y_offset
     summary = {
         "source_dir": str(source_dir),
-        "direction": direction,
-        "sort_policy": "frame_number_then_timestamp",
+        "direction": expansion,
+        "sort_policy": "timestamp_then_frame_number",
         "pair_policy": "adjacent_only",
         "frame_count": len(bodies),
         "frame_order": [name for name, _ in bodies],
@@ -771,14 +871,14 @@ def merge_chat_images(
         (debug_dir / "summary.json").write_text(
             json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
         )
-    _log(debug, "merge_completed", direction=direction, frame_count=len(bodies),
+    _log(debug, "merge_completed", direction=expansion, frame_count=len(bodies),
          merged_frames=merged_count, skipped_duplicates=skipped_duplicate_count,
          breaks=break_count, output_segments=len(segments),
          merged_images=output_paths)
     return {
         "merged_images": output_paths,
         "source_mappings": summary["source_mappings"],
-        "direction": direction,
+        "direction": expansion,
         "debug_dir": str(debug_dir) if debug else None,
         "summary": summary,
     }
@@ -903,13 +1003,3 @@ def _place_matched_frame(
         result[shift + canvas.shape[0]:] = frame[canvas.shape[0] - offset_y:]
     overlap = max(0, min(canvas.shape[0], frame_bottom) - max(0, offset_y))
     return result, overlap, added_top + added_bottom
-
-
-
-if __name__ == "__main__":
-    merge_chat_images(
-        path=r"F:\video_ocr\artifacts\keyframes\1a9d9ac108c782ffaaab5ba928e4039f\20261210_220955_092872_ff0c34d8\frames_valid\frame_46_4.600s.png",
-        type="down",
-        merge_dir=r"F:\video_ocr\artifacts\keyframes\1a9d9ac108c782ffaaab5ba928e4039f\20261209_213726_575288_8747b196\down_images",
-        debug=True,
-    )

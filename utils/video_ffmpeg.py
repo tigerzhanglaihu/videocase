@@ -203,8 +203,9 @@ def iter_ffmpeg_interval_native_frames(
     previous_ts = -1.0
     for idx, frame, pts_rel in _iter_bmp_pipe(cmd, parse_pts=True):
         ts = start_sec + (pts_rel if pts_rel is not None else idx / safe_fps)
-        # 防止容器时间基精度或异常 PTS 造成局部倒序。
-        ts = max(start_sec, min(end_sec, ts))
+        # 补采区间为 [start_sec, end_sec)，不能把越界帧改成下一块或主采帧的时间。
+        if not start_sec <= ts < end_sec:
+            continue
         if ts + 1e-6 < previous_ts:
             logger.warning("补采 PTS 倒序，跳过帧 idx={} ts={:.6f}", idx, ts)
             continue
@@ -240,12 +241,13 @@ def _match_strip(
         return None, -1.0, 0.0
     template = prev_s[y_ref:y_ref + strip_h, x1:x2]
     # 低纹理模板的相关系数没有判别力，不能当成有效匹配。
-    if template.size == 0 or float(template.std()) < 2.0:
+    texture = float(template.std()) if template.size else 0.0
+    if texture < 2.0:
         return None, -1.0, 0.0
     result = cv2.matchTemplate(curr_s[:, x1:x2], template, cv2.TM_CCOEFF_NORMED)
     _, max_val, _, max_loc = cv2.minMaxLoc(result)
     dy = int(round((y_ref - max_loc[1])))
-    return dy, float(max_val), float(template.std())
+    return dy, float(max_val), texture
 
 
 def estimate_vertical_shift(
@@ -255,39 +257,60 @@ def estimate_vertical_shift(
     min_confidence: float = 0.72,
 ) -> Tuple[Optional[int], float]:
     """
-    双条带一致性匹配。两个条带都必须具有足够纹理、置信度达标，
-    且位移差不超过缩放后视口高度的 5%；否则视为失配。
-    返回原图 ROI 坐标系下的 dy。
+    内容上移时匹配上一帧底部两条带，下移时匹配顶部两条带。
+    两条带和重叠正文均须匹配。返回原图 ROI 的 dy，上移为正。
     """
     if prev_gray_roi.shape != curr_gray_roi.shape or prev_gray_roi.ndim != 2:
         return None, 0.0
     if scale <= 0:
         raise ValueError("scale 必须大于 0")
+    if not prev_gray_roi.size:
+        return None, 0.0
+    if np.array_equal(prev_gray_roi, curr_gray_roi):
+        return 0, 1.0
     if scale != 1.0:
-        prev_s = cv2.resize(prev_gray_roi, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
-        curr_s = cv2.resize(curr_gray_roi, None, fx=scale, fy=scale, interpolation=cv2.INTER_AREA)
+        # 只缩放宽度，保留逐行位移，避免奇数像素滚动时上下两行混合。
+        height, width = prev_gray_roi.shape
+        size = (max(1, round(width * scale)), height)
+        prev_s = cv2.resize(prev_gray_roi, size, interpolation=cv2.INTER_AREA)
+        curr_s = cv2.resize(curr_gray_roi, size, interpolation=cv2.INTER_AREA)
     else:
         prev_s, curr_s = prev_gray_roi, curr_gray_roi
 
     h, w = prev_s.shape
-    strip_h = max(24, int(h * 0.16))
+    # 每组两条带均位于同一侧的 30% 内，滚动 70% 后仍完整可见。
+    strip_h = max(8, int(h * 0.11))
+    edge, inner = int(h * 0.02), int(h * 0.16)
     x1, x2 = int(w * 0.10), int(w * 0.90)
-    if x2 <= x1 or h <= strip_h + 4:
+    if x2 <= x1 or inner < edge + strip_h or inner + strip_h > h * 0.30:
         return None, 0.0
 
-    results = [
-        _match_strip(prev_s, curr_s, int(h * 0.62), strip_h, x1, x2),
-        _match_strip(prev_s, curr_s, int(h * 0.22), strip_h, x1, x2),
-    ]
-    valid = [(dy, conf) for dy, conf, texture in results
-             if dy is not None and conf >= min_confidence and texture >= 2.0]
-    if len(valid) != 2:
-        return None, max((conf for _, conf, _ in results), default=0.0)
-    dy1, conf1 = valid[0]
-    dy2, conf2 = valid[1]
-    if abs(dy1 - dy2) > max(8, int(h * 0.05)):
-        return None, min(conf1, conf2)
-    return int(round(((dy1 + dy2) / 2) / scale)), min(conf1, conf2)
+    candidates = []
+    for sign, y1, y2 in ((1, h - edge - strip_h, h - inner - strip_h), (-1, edge, inner)):
+        dy1, conf1, _ = _match_strip(prev_s, curr_s, y1, strip_h, x1, x2)
+        if dy1 is None or sign * dy1 < 0 or conf1 < min_confidence:
+            continue
+        dy2, conf2, _ = _match_strip(prev_s, curr_s, y2, strip_h, x1, x2)
+        if dy2 is None or sign * dy2 < 0 or conf2 < min_confidence:
+            continue
+        if abs(dy1 - dy2) > max(2, int(h * 0.01)):
+            continue
+        # 用整段重叠区消除相似气泡、重复头像造成的局部误匹配。
+        dy = round((dy1 + dy2) / 2)
+        overlap = h - abs(dy)
+        prev_y, curr_y = max(0, dy), max(0, -dy)
+        left = prev_s[prev_y:prev_y + overlap, x1:x2]
+        right = curr_s[curr_y:curr_y + overlap, x1:x2]
+        agreement = float(cv2.matchTemplate(left, right, cv2.TM_CCOEFF_NORMED)[0, 0])
+        if agreement >= min_confidence:
+            candidates.append((min(conf1, conf2, agreement), dy))
+    if not candidates:
+        return None, 0.0
+    candidates.sort(reverse=True)
+    score, shift = candidates[0]
+    if len(candidates) == 2 and abs(shift - candidates[1][1]) > 2 and score - candidates[1][0] < 0.03:
+        return None, score
+    return shift, score
 
 
 def extract_coherent_keyframes_ffmpeg(
@@ -329,6 +352,7 @@ def extract_coherent_keyframes_ffmpeg(
     last_saved: Optional[KeyframeItem] = None
     last_saved_roi: Optional[np.ndarray] = None
     best_candidate: Optional[KeyframeItem] = None
+    best_dy = 0
     last_valid_frame: Optional[KeyframeItem] = None
     previous_sample_roi: Optional[np.ndarray] = None
     previous_sample_ts: Optional[float] = None
@@ -402,6 +426,10 @@ def extract_coherent_keyframes_ffmpeg(
             return candidate
         return current
 
+    def passed_candidate(old_dy: int, dy: int, height: int) -> bool:
+        """已到达的位移明显回退，或越过锚点反向滚动。"""
+        return old_dy * dy <= 0 or abs(old_dy) - abs(dy) > max(2, height * 0.01)
+
     def backfill(start_sec: float, end_sec: float) -> None:
         """
         对长区间分块补采。每块长度受 max_backfill_span_sec 限制，
@@ -416,50 +444,38 @@ def extract_coherent_keyframes_ffmpeg(
 
         while cursor < end_sec - 0.01:
             chunk_end = min(end_sec, cursor + max_backfill_span_sec)
-            clear_best: Optional[KeyframeItem] = None
-            blur_best: Optional[KeyframeItem] = None
-            clear_best_roi = None
-            blur_best_roi = None
+            candidate: Optional[KeyframeItem] = None
+            candidate_dy = 0
             for bf_idx, bf_ts, bf_img in iter_ffmpeg_interval_native_frames(
                 video_path, cursor, chunk_end, native_fps
             ):
-                if bf_ts <= last_saved.timestamp_sec + 0.002:
+                if bf_ts <= last_saved.timestamp_sec + 0.002 or not cursor <= bf_ts < chunk_end:
                     continue
                 roi = cv2.cvtColor(extract_roi(bf_img), cv2.COLOR_BGR2GRAY)
                 sharp = compute_sharpness(roi)
                 blurry = classify_blur(sharp)
-                dy, conf = estimate_vertical_shift(last_saved_roi, roi)
+                dy, _ = estimate_vertical_shift(last_saved_roi, roi)
                 item = KeyframeItem(bf_idx, bf_ts, bf_img, sharp, blurry, True)
-
-                if dy is not None and abs(dy) >= roi.shape[0] * min_shift_ratio:
-                    if blurry:
-                        if allow_blur_backfill_fallback:
-                            if blur_best is None or sharp > blur_best.sharpness:
-                                blur_best, blur_best_roi = item, roi
-                        else:
-                            pass
-                    else:
-                        if clear_best is None or sharp > clear_best.sharpness:
-                            clear_best, clear_best_roi = item, roi
-
-                has_candidate = clear_best is not None or (
-                    allow_blur_backfill_fallback and blur_best is not None
-                )
-                crossed = dy is not None and abs(dy) >= roi.shape[0] * max_shift_ratio
-                mismatch = dy is None
-                if has_candidate and (crossed or mismatch):
-                    target = clear_best or blur_best
-                    target_roi = clear_best_roi if clear_best is not None else blur_best_roi
-                    if target is not None and target.timestamp_sec > last_saved.timestamp_sec:
-                        commit(target, target_roi)
-                        clear_best = blur_best = None
-                        clear_best_roi = blur_best_roi = None
+                height = roi.shape[0]
+                # 先提交窗口内的候选，再用新锚点重算当前帧，避免越界帧抢占候选。
+                if candidate is not None and (
+                    dy is None or abs(dy) / height > max_shift_ratio
+                    or passed_candidate(candidate_dy, dy, height)
+                ):
+                    commit(candidate)
+                    candidate = None
+                    dy, _ = estimate_vertical_shift(last_saved_roi, roi)
+                if dy is None or not min_shift_ratio <= abs(dy) / height <= max_shift_ratio:
+                    continue
+                if blurry and not allow_blur_backfill_fallback:
+                    continue
+                candidate = choose_better(candidate, item)
+                if candidate is item:
+                    candidate_dy = dy
 
             # 块结束时最多提交一个最佳候选；随后以新锚点继续下一块。
-            target = clear_best or blur_best
-            target_roi = clear_best_roi if clear_best is not None else blur_best_roi
-            if target is not None and target.timestamp_sec > last_saved.timestamp_sec:
-                commit(target, target_roi)
+            if candidate is not None:
+                commit(candidate)
 
             if chunk_end <= cursor:
                 break
@@ -485,28 +501,44 @@ def extract_coherent_keyframes_ffmpeg(
             continue
 
         # 用相邻采样帧识别滚动开始，避免静止数秒后补采跨度被静止时间撑大。
-        adjacent_dy = None
-        if previous_sample_roi is not None:
-            adjacent_dy, _ = estimate_vertical_shift(previous_sample_roi, roi)
+        adjacent_dy, adjacent_conf = estimate_vertical_shift(previous_sample_roi, roi)
         if adjacent_dy is not None and abs(adjacent_dy) >= roi.shape[0] * 0.08:
             if motion_start_sec is None:
                 motion_start_sec = previous_sample_ts if previous_sample_ts is not None else ts_sec
         elif adjacent_dy is not None and abs(adjacent_dy) < roi.shape[0] * 0.04:
             motion_start_sec = None
 
-        dy, confidence = estimate_vertical_shift(last_saved_roi, roi)
+        height = roi.shape[0]
+        if last_saved.timestamp_sec == previous_sample_ts:
+            dy, confidence = adjacent_dy, adjacent_conf
+        else:
+            dy, confidence = estimate_vertical_shift(last_saved_roi, roi)
+        # 回滚前的清晰转折帧可能还未到保存阈值，避免折返后这部分内容消失。
+        if dy is not None:
+            previous_dy = dy - adjacent_dy if adjacent_dy is not None else 0
+            if (last_valid_frame is not None and last_valid_frame.timestamp_sec == previous_sample_ts
+                    and previous_sample_ts > last_saved.timestamp_sec
+                    and 0.04 <= abs(previous_dy) / height <= max_shift_ratio
+                    and passed_candidate(previous_dy, dy, height)):
+                commit(last_valid_frame, previous_sample_roi)
+                dy, confidence = adjacent_dy, adjacent_conf
+                motion_start_sec = previous_sample_ts
+            elif best_candidate is not None and (
+                abs(dy) / height < min_shift_ratio or passed_candidate(best_dy, dy, height)
+            ):
+                commit(best_candidate)
+                dy, confidence = estimate_vertical_shift(last_saved_roi, roi)
+                motion_start_sec = last_saved.timestamp_sec
         log("sample", idx=idx, time=f"{ts_sec:.3f}", dy=dy,
             confidence=f"{confidence:.3f}", sharp=f"{sharp:.1f}", blurry=blurry)
 
-        if dy is not None and abs(dy) < roi.shape[0] * min_shift_ratio:
-            # 静止/微动：不保存，但保留最近清晰帧供恢复使用。
-            if not blurry:
-                last_valid_frame = item
-            best_candidate = None if best_candidate and best_candidate.timestamp_sec <= ts_sec else best_candidate
+        if dy is not None and abs(dy) / height < min_shift_ratio:
             pending_blur_frames = 0
 
-        elif dy is not None and abs(dy) <= roi.shape[0] * max_shift_ratio:
+        elif dy is not None and abs(dy) / height <= max_shift_ratio:
             best_candidate = choose_better(best_candidate, item)
+            if best_candidate is item:
+                best_dy = dy
             commit_threshold = roi.shape[0] * (max_shift_ratio * 0.9)
             if abs(dy) >= commit_threshold:
                 if best_candidate.low_sharpness and pending_blur_frames < max_blur_wait_frames:
@@ -530,11 +562,12 @@ def extract_coherent_keyframes_ffmpeg(
             if recovery_start is None:
                 recovery_start = max(last_saved.timestamp_sec, ts_sec - max_backfill_span_sec)
             recovery_start = max(last_saved.timestamp_sec, recovery_start)
-            if ts_sec - recovery_start > 0.02:
+            retry_dy, _ = estimate_vertical_shift(last_saved_roi, roi)
+            if (retry_dy is None or abs(retry_dy) / height > max_shift_ratio) and ts_sec - recovery_start > 0.02:
                 backfill(recovery_start, ts_sec)
+                retry_dy, _ = estimate_vertical_shift(last_saved_roi, roi)
 
-            retry_dy, retry_conf = estimate_vertical_shift(last_saved_roi, roi)
-            if retry_dy is None or abs(retry_dy) >= roi.shape[0] * min_shift_ratio:
+            if retry_dy is None or abs(retry_dy) / height >= min_shift_ratio:
                 if blurry and pending_blur_frames < max_blur_wait_frames:
                     pending_blur_frames += 1
                 else:
@@ -545,12 +578,21 @@ def extract_coherent_keyframes_ffmpeg(
                 pending_blur_frames = 0
                 motion_start_sec = None
 
-        last_valid_frame = item
+        if not blurry:
+            last_valid_frame = item
         previous_sample_roi, previous_sample_ts = roi, ts_sec
 
     if best_candidate is not None and last_saved is not None:
-        if best_candidate.timestamp_sec > last_saved.timestamp_sec:
+        if (not best_candidate.low_sharpness or last_valid_frame is None
+                or last_valid_frame.timestamp_sec <= last_saved.timestamp_sec):
             commit(best_candidate)
+
+    # 即使最后一次滚动不足 min_shift_ratio，也保留最后清晰画面，静止尾帧除外。
+    if last_valid_frame is not None and last_valid_frame.timestamp_sec > last_committed_ts:
+        tail_roi = gray_of(last_valid_frame)
+        tail_dy, _ = estimate_vertical_shift(last_saved_roi, tail_roi)
+        if tail_dy is None or abs(tail_dy) > 2:
+            commit(last_valid_frame, tail_roi)
 
     summary.records.sort(key=lambda r: (r["timestamp_ms"], r["commit_seq"]))
     summary.saved_paths = [Path(r["path"]) for r in summary.records]

@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import re
 import unicodedata
+from collections import defaultdict
 from datetime import date
 from difflib import SequenceMatcher
 from typing import Any
@@ -221,13 +222,239 @@ def normalize_ocr_records(
                 "confidence": raw.get("confidence", raw.get("ocr_confidence")),
                 **{key: item.get(key) for key in _TIME_FIELDS},
                 "time_status": (
-                    "UNKNOWN" if not item.get("timestamp") or item.get("time_source") == "unknown"
-                    else "INHERITED" if item.get("time_source") == "inherited"
+                    "CONFLICT"
+                    if (
+                        str(raw.get("time_status") or "").upper() == "CONFLICT"
+                        or bool(raw.get("conflicting_timestamps"))
+                    )
+                    else "UNKNOWN"
+                    if not item.get("timestamp") or item.get("time_source") == "unknown"
+                    else "INHERITED"
+                    if item.get("time_source") == "inherited"
                     else "RECOGNIZED"
                 ),
                 "conflicting_timestamps": raw.get("conflicting_timestamps", []),
             })
     return normalized
+
+
+def _strict_message_key(message: dict[str, Any]) -> tuple[str, str] | None:
+    """Strict matching key built from sender and content (punctuation kept)."""
+    sender = unicodedata.normalize("NFKC", str(message.get("sender") or "")).strip()
+    if not sender or sender.casefold() in _UNKNOWN_SENDERS | {"none", "null"}:
+        return None
+    content = unicodedata.normalize("NFKC", str(message.get("content") or "")).strip()
+    content = re.sub(r"\s+", "", content).casefold()
+    if not content:
+        return None
+    return sender.casefold(), content
+
+
+def _match_secondary_frame(
+    primary: list[dict[str, Any]],
+    secondary_frame: list[dict[str, Any]],
+    primary_positions: dict[tuple[str, str], list[int]],
+) -> dict[int, int]:
+    """Map one secondary frame's messages onto primary indices in order.
+
+    Returns ``{secondary_index: primary_index}``. A repeated key is matched in
+    order only when its in-frame occurrence count equals the number of unused
+    primary positions available inside the anchor-bounded window; everything
+    ambiguous is left unmatched.
+    """
+    keys = [_strict_message_key(item) for item in secondary_frame]
+    secondary_counts: dict[tuple[str, str], int] = defaultdict(int)
+    for key in keys:
+        if key is not None:
+            secondary_counts[key] += 1
+
+    matched: dict[int, int] = {}
+    used_primary: set[int] = set()
+    n_primary = len(primary)
+
+    # Pass 1: unique anchors -- a key seen once in primary and once in this frame.
+    for secondary_index, key in enumerate(keys):
+        if key is None:
+            continue
+        positions = primary_positions.get(key, [])
+        if len(positions) == 1 and secondary_counts[key] == 1:
+            primary_index = positions[0]
+            if primary_index not in used_primary:
+                matched[secondary_index] = primary_index
+                used_primary.add(primary_index)
+
+    anchors = sorted(matched.items())
+
+    def window_for(secondary_index: int) -> tuple[int, int]:
+        lo = -1
+        hi = n_primary
+        for anchor_secondary, anchor_primary in anchors:
+            if anchor_secondary < secondary_index:
+                lo = max(lo, anchor_primary)
+            elif anchor_secondary > secondary_index:
+                hi = min(hi, anchor_primary)
+        return lo, hi
+
+    # Pass 2: repeated keys matched in order per anchor window, only on count match.
+    for key in secondary_counts:
+        positions = primary_positions.get(key, [])
+        if not positions:
+            continue
+        occurrences = [i for i, k in enumerate(keys) if k == key and i not in matched]
+        if not occurrences:
+            continue
+        groups: list[tuple[tuple[int, int], list[int]]] = []
+        for secondary_index in occurrences:
+            window = window_for(secondary_index)
+            if groups and groups[-1][0] == window:
+                groups[-1][1].append(secondary_index)
+            else:
+                groups.append((window, [secondary_index]))
+        for (lo, hi), group in groups:
+            candidates = [p for p in positions if lo < p < hi and p not in used_primary]
+            if len(candidates) == len(group):
+                for secondary_index, primary_index in zip(group, candidates):
+                    matched[secondary_index] = primary_index
+                    used_primary.add(primary_index)
+    return matched
+
+
+_TIMESTAMP_SOURCE_FIELDS = (
+    "record_id", "message_index", "sequence_role",
+    "source_file", "ocr_source_file", "frame_index",
+    "timestamp_seconds", "direction", "position",
+    "timestamp", "timestamp_raw", "time_source", "time_status",
+    "time_anchor", "time_precision", "conflicting_timestamps",
+)
+
+
+def _usable_timestamp(item: dict[str, Any]) -> str | None:
+    """Return a usable message timestamp, or ``None`` when not resolved."""
+    value = item.get("timestamp")
+    if value is None:
+        return None
+    value = str(value).strip()
+    if not value or value.casefold() in {"none", "null", "unknown"}:
+        return None
+    if str(item.get("time_source") or "").casefold() == "unknown":
+        return None
+    return value
+
+
+def _timestamp_source_info(item: dict[str, Any]) -> dict[str, Any]:
+    """Preserve provenance of one timestamp observation."""
+    return {field: item.get(field) for field in _TIMESTAMP_SOURCE_FIELDS}
+
+
+def _resolve_primary_timestamp(
+    primary_item: dict[str, Any],
+    secondary_items: list[dict[str, Any]],
+) -> dict[str, Any]:
+    """Resolve a primary message's timestamp using itself plus matched secondary.
+
+    The primary timestamp is never cleared on conflict: a disagreement is
+    recorded as ``CONFLICT`` while the primary value (if any) is retained.
+    """
+    observations = [primary_item, *secondary_items]
+    usable: list[tuple[str, dict[str, Any]]] = []
+    for item in observations:
+        ts = _usable_timestamp(item)
+        if ts:
+            usable.append((ts, item))
+
+    extra: set[str] = set()
+    has_prior_conflict = False
+    for item in observations:
+        if str(item.get("time_status") or "").upper() == "CONFLICT":
+            has_prior_conflict = True
+        for conflict in item.get("conflicting_timestamps") or []:
+            extra.add(str(conflict))
+    distinct = sorted({ts for ts, _ in usable} | extra)
+    primary_ts = _usable_timestamp(primary_item)
+
+    if not distinct:
+        return {
+            "timestamp": None, "time_status": "UNKNOWN", "time_source": "unknown",
+            "time_anchor": None, "time_precision": "unknown",
+            "conflicting_timestamps": [],
+        }
+    if len(distinct) == 1 and not has_prior_conflict:
+        ts = distinct[0]
+        chosen = next(
+            (item for cand_ts, item in usable
+             if cand_ts == ts and str(item.get("time_source") or "") == "explicit"),
+            None,
+        )
+        if chosen is None:
+            chosen = primary_item if primary_ts == ts else usable[0][1]
+        source = str(chosen.get("time_source") or "")
+        status = "INHERITED" if source == "inherited" else "RECOGNIZED"
+        return {
+            "timestamp": ts, "time_status": status,
+            "time_source": source or status.casefold(),
+            "time_anchor": chosen.get("time_anchor"),
+            "time_precision": chosen.get("time_precision") or "unknown",
+            "conflicting_timestamps": [],
+        }
+    return {
+        "timestamp": primary_ts,
+        "time_status": "CONFLICT", "time_source": "conflict",
+        "time_anchor": primary_item.get("time_anchor") if primary_ts else None,
+        "time_precision": "unknown",
+        "conflicting_timestamps": distinct,
+    }
+
+
+def match_secondary_timestamps(
+    observations: list[dict[str, Any]],
+) -> list[dict[str, Any]]:
+    """Primary line is the base; secondary only supplements send times."""
+    primary = [item for item in observations if item.get("sequence_role") != "secondary"]
+    secondary = [item for item in observations if item.get("sequence_role") == "secondary"]
+
+    primary_positions: dict[tuple[str, str], list[int]] = defaultdict(list)
+    for primary_index, item in enumerate(primary):
+        key = _strict_message_key(item)
+        if key is not None:
+            primary_positions[key].append(primary_index)
+
+    secondary_by_record: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for item in secondary:
+        secondary_by_record[int(item["record_id"])].append(item)
+
+    matched_observations: dict[int, list[dict[str, Any]]] = defaultdict(list)
+    for record_id in sorted(secondary_by_record):
+        frame_items = sorted(
+            secondary_by_record[record_id],
+            key=lambda item: int(item.get("message_index") or 0),
+        )
+        matched = _match_secondary_frame(primary, frame_items, primary_positions)
+        for secondary_index, primary_index in matched.items():
+            matched_observations[primary_index].append(frame_items[secondary_index])
+
+    messages: list[dict[str, Any]] = []
+    for primary_index, item in enumerate(primary):
+        secondary_items = matched_observations.get(primary_index, [])
+        time_result = _resolve_primary_timestamp(item, secondary_items)
+        sources = [_timestamp_source_info(item)]
+        sources.extend(_timestamp_source_info(secondary) for secondary in secondary_items)
+        messages.append({
+            "sender": item.get("sender") or "未识别",
+            "content": str(item.get("content") or ""),
+            "msg_type": item.get("msg_type") or "text",
+            "position": item.get("position"),
+            "source_file": item.get("source_file", ""),
+            "ocr_source_file": item.get("ocr_source_file", ""),
+            "frame_index": item.get("frame_index"),
+            "timestamp_seconds": item.get("timestamp_seconds"),
+            "sequence_role": item.get("sequence_role"),
+            "direction": item.get("direction"),
+            "sequence_index": primary_index,
+            **time_result,
+            "timestamp_raw": item.get("timestamp_raw"),
+            "sources": sources,
+        })
+    return messages
 
 
 def match_message_entities(
@@ -364,41 +591,8 @@ def reconcile_chat_messages(
     reference_date: date | None = None,
     debug: bool = False,
 ) -> list[dict[str, Any]]:
-    """Run normalization, entity matching, and field fusion for video OCR."""
-    observations = normalize_ocr_records(primary_records, secondary_records, source_mappings, reference_date, debug)
-    groups = match_message_entities(observations)
-    messages = fuse_message_entities(observations, groups)
-
-    def observation_source_key(observation_index: int) -> tuple:
-        observation = observations[observation_index]
-        frame_index = observation.get("frame_index")
-        try:
-            frame_number = int(frame_index)
-        except (TypeError, ValueError):
-            frame_number = float("inf")
-        seconds = observation.get("timestamp_seconds")
-        try:
-            video_seconds = float(seconds)
-        except (TypeError, ValueError):
-            video_seconds = float("inf")
-        y = observation.get("source_y")
-        return (
-            frame_number, video_seconds,
-            float(y) if y is not None else float("inf"),
-            int(observation["record_id"]), int(observation["message_index"]),
-        )
-
-    def message_sequence_key(message_index: int) -> tuple:
-        group = groups[message_index]
-        primary = [item for item in group if observations[item].get("sequence_role") != "secondary"]
-        candidates = primary or group
-        return min(
-            (observation_source_key(item) for item in candidates),
-            default=(float("inf"),),
-        )
-
-    ordered_indices = sorted(range(len(messages)), key=message_sequence_key)
-    messages = [messages[index] for index in ordered_indices]
-    for sequence_index, message in enumerate(messages):
-        message["sequence_index"] = sequence_index
-    return messages
+    """Primary line is the base; secondary only supplements send times."""
+    observations = normalize_ocr_records(
+        primary_records, secondary_records, source_mappings, reference_date, debug,
+    )
+    return match_secondary_timestamps(observations)

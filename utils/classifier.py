@@ -15,6 +15,8 @@ class Classification:
     source: str = "vision"
     chat_top_ratio: float | None = None
     search_bottom_ratio: float | None = None
+    chat_bottom_margin_ratio: float | None = None
+    recipient: str | None = None
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)

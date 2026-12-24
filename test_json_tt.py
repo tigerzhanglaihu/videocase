@@ -18,14 +18,18 @@ data = json.loads(outpath.read_text(encoding="utf-8"))
 conversation = data.get("conversation")
 
 
-# 按时间、发送人、内容输出
+# 按时间、发送人、内容输出（兼容新旧 schema：新输出用 timestamp，旧输出用 message_date）
 for msg in conversation:
-    timestamp = msg.get("message_date", "未找到上下文时间")
-    if isinstance(timestamp, dict):
-        timestamp = timestamp.get("timestamp", "未找到上下文时间")
+    timestamp = msg.get("timestamp")
+    if not timestamp or timestamp == "未找到上下文时间":
+        message_date = msg.get("message_date")
+        if isinstance(message_date, dict):
+            timestamp = message_date.get("timestamp") or "未找到上下文时间"
+        else:
+            timestamp = "未找到上下文时间"
     sender = msg.get("sender", "未知")
     content = msg.get("content", "")
-    source = msg.get("source_file","")
+    source = msg.get("source_file", "")
     print(f"{source} {timestamp} {sender}：{content}")
 
 print(f"\n共 {len(conversation)} 条消息")

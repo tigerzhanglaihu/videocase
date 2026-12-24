@@ -16,7 +16,8 @@ from utils.chat_frame import read_image
 from utils.chat_recognition import observe_chat_frame_visual
 from utils.ocr_frame import is_chat_observation
 from utils.merge_long_builder import merge_up_down_chat_images
-from utils.ocr_long_chat import parse_chat_paddle27
+from utils.ocr_long_chat import ocr_long_pic
+from utils.updown_check import calculate_chat_ui_bounds, crop_chat_frames
 from utils.frame_sort import frame_file_sort_key
 
 
@@ -72,20 +73,15 @@ def _generate_chat_frame_artifacts(
         if is_chat_observation(observation, image.shape, source=frame_path.name):
             shutil.copy2(frame_path, valid_frames_dir / frame_path.name)
 
-    # Compare frames in timestamp filename order; images over 95% similar are dropped.
+    # 方向筛选只接收正文，标题仍从对应的完整截图读取。
+    crop = crop_chat_frames(valid_frames_dir, debug_flag=debugflag)
     deduplicated_dir = run_log.stage_dir("deduplicated_frames")
     dedup_summary = filter_similar_images(
-        valid_frames_dir,
+        crop["output_dir"],
         deduplicated_dir,
         similarity_threshold=0.95,
         debug=debugflag,
     )
-    preprocessed_dir = run_log.stage_dir("preprocessed_frames")
-    for frame_path in sorted(deduplicated_dir.iterdir(), key=frame_file_sort_key):
-        if not frame_path.is_file():
-            continue
-        shutil.copy2(frame_path, preprocessed_dir / frame_path.name)
-
     # Run both directional state machines separately.
     direction_order: tuple[Literal["up", "down"], Literal["up", "down"]] = ("up", "down")
     directional_dirs = {
@@ -95,14 +91,9 @@ def _generate_chat_frame_artifacts(
     directional_paths: dict[str, list[Path]] = {}
     for direction in direction_order:
         directional_paths[direction] = filter_chat_keyframes_bidirectional(
-            preprocessed_dir,
+            deduplicated_dir,
             directional_dirs[direction],
             scroll_type=direction,
-            match_threshold=0.80,
-            search_top_ratio=0.05,
-            search_bottom_ratio=0.92,
-            top_threshold=0.25,
-            movement_tolerance_px=5,
             debug=debugflag,
         )
 
@@ -120,15 +111,22 @@ def _generate_chat_frame_artifacts(
     merged_images: list[str] = []
     messages: list[dict[str, Any]] = []
     if directional_paths["up"] or directional_paths["down"]:
+        first_frame = min(keyframe_paths, key=frame_file_sort_key)
+        bounds = calculate_chat_ui_bounds(
+            read_image(valid_frames_dir / first_frame.name), with_recipient=True,
+        )
         merge_summary = merge_up_down_chat_images(
             str(directional_dirs["up"]),
             str(directional_dirs["down"]),
             str(long_image_dir),
             debug=debugflag,
+            content_only=True,
         )
         merged_images = merge_summary["merged_images"]
         for merged_image in merged_images:
-            ocr_result = parse_chat_paddle27(merged_image, debug=debugflag)
+            ocr_result = ocr_long_pic(
+                merged_image, recipient=bounds["recipient"], platform=platform, debug=debugflag,
+            )
             ocr_messages = ocr_result.get("messages") if isinstance(ocr_result, dict) else None
             if not isinstance(ocr_messages, list):
                 raise TypeError("长图 OCR 结果格式无效")
@@ -136,7 +134,7 @@ def _generate_chat_frame_artifacts(
                 message["source_file"] = Path(merged_image).name
                 messages.append(message)
 
-    preprocessed_count = sum(1 for item in preprocessed_dir.iterdir() if item.is_file())
+    preprocessed_count = int(dedup_summary["kept"])
     summary_path = run_log.stage_dir("summary") / "chat_summary.json"
     summary_path.write_text(
         json.dumps(

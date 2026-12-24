@@ -1,12 +1,19 @@
+from __future__ import annotations
+
 from datetime import date, datetime, timedelta
 from pathlib import Path
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Literal, Optional, Tuple
 import cv2
 import numpy as np
 from loguru import logger
+
+if __name__ == "__main__" and not __package__:
+    import sys
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
 from utils.chatbox import find_message_boxes_in_image
-from utils.chat_frame import read_image, save_image
+from utils.chat_frame import read_image
 from utils.paddleocr_main import run_ocr_raw
 from utils.wechat_message_rules import (
     is_wechat_fixed_message,
@@ -57,12 +64,6 @@ CURRENCY_MAP = {"¥": "CNY", "￥": "CNY", "$": "USD", "€": "EUR"}
 VIDEO_DURATION_RE = re.compile(r"^(\d{1,2}:\d{2}|\d{1,2}\s*[\"＂])$")
 SHORT_LATIN_LABEL_RE = re.compile(r"^[A-Za-z]{1,6}$")
 MESSAGE_POSITION_PADDING_Y = 5
-
-# 长图切片识别参数（按宽度比例自适应窗口高度，保证单窗接近正常手机屏幕比例）
-SLICE_WINDOW_ASPECT = 2.2
-SLICE_OVERLAP_ASPECT = 0.45
-MIN_SLICE_HEIGHT = 1100
-MIN_SLICE_OVERLAP = 240
 
 # 常见微信表情/Emoji 兜底映射（当纯 Emoji 未被 OCR 检出时补充）
 EMOJI_FALLBACK_MAP: Dict[str, str] = {
@@ -311,20 +312,12 @@ def _infer_short_date_year(
     anchor_date: Optional[date],
     fallback_date: date,
 ) -> int:
-    """
-    根据上下文锚点日期推断无年份日期（如 9-28 / 10/9 09:39）的年份：
-    - 若没有上下文锚点日期，默认使用 fallback_date.year（未传 reference_date 时为当前系统年份）；
-    - 若有上下文锚点日期，默认跟随锚点年份；
-    - 仅当出现极端跨年跳变（例如从 12 月跳回 1~2 月 `month_diff < -9`，或从 1~2 月跳到 12 月 `month_diff > 9`）时才减 1 年，
-      避免同一年内的正常日期跳跃（如 12 月 -> 9 月 `month_diff = -3`）被误判为跨年回退。
-    """
+    """按聊天从早到晚的顺序推断短日期。参考日期是上限，不是上一条消息。"""
     if anchor_date is None:
-        return fallback_date.year
-
-    year = anchor_date.year
-    month_diff = month - anchor_date.month
-    if month_diff < -9 or month_diff > 9:
-        year -= 1
+        return fallback_date.year - int((month, day) > (fallback_date.month, fallback_date.day))
+    year = anchor_date.year + int((month, day) < (anchor_date.month, anchor_date.day))
+    if (year, month, day) > (fallback_date.year, fallback_date.month, fallback_date.day):
+        return anchor_date.year
     return year
 
 
@@ -366,7 +359,7 @@ def parse_timestamp_text(
             if year_i < 100:
                 year_i += 2000
         else:
-            year_i = _infer_short_date_year(month_i, day_i, anchor_date, ref_date)
+            year_i = _infer_short_date_year(month_i, day_i, context_date, ref_date)
         try:
             target_day = _safe_year_date(year_i, month_i, day_i)
         except ValueError:
@@ -406,7 +399,7 @@ def parse_timestamp_text(
     if m:
         month_s, day_s, time_str = m.groups()
         month_i, day_i = int(month_s), int(day_s)
-        year_i = _infer_short_date_year(month_i, day_i, anchor_date, ref_date)
+        year_i = _infer_short_date_year(month_i, day_i, context_date, ref_date)
         try:
             target_day = _safe_year_date(year_i, month_i, day_i)
         except ValueError:
@@ -423,9 +416,6 @@ def parse_timestamp_text(
 def _is_centered_time_separator_candidate(
     item: Dict[str, Any],
     width: int,
-    header_min_y: float,
-    chat_bottom_y: float,
-    is_long_image: bool,
     bubble_detections: List[Dict[str, Any]],
     reference_date: Optional[date] = None,
 ) -> bool:
@@ -434,14 +424,9 @@ def _is_centered_time_separator_candidate(
     - 常规 parse_timestamp_text 可直接解析；或
     - 处于消息流居中区域且不在气泡内，文本匹配时间/日期+时间格式（如 `10/909:89`、`10/909:39`）。
     """
-    in_vertical_range = (
-        (item["cy"] > header_min_y)
-        if is_long_image
-        else (header_min_y < item["cy"] < chat_bottom_y)
-    )
     centered = abs(item["cx"] - width / 2) <= width * 0.22
     overlaps_bubble = _overlaps_message_bubble(item, bubble_detections)
-    if not (in_vertical_range and centered and not overlaps_bubble):
+    if not centered or overlaps_bubble:
         return False
 
     if parse_timestamp_text(item["text"], reference_date=reference_date) is not None:
@@ -754,7 +739,7 @@ def assign_send_times(
     - 若上方无任何时间锚点，则标记为 '未找到上下文时间'。
     """
     current_time: Optional[str] = None
-    active_ref_date: Optional[date] = reference_date
+    active_ref_date: Optional[date] = None
     has_explicit_year_context = False
     messages: List[Dict[str, Any]] = []
 
@@ -931,31 +916,6 @@ def is_left_avatar_label(
     )
 
 
-def _compute_slice_windows(height: int, width: int) -> List[Tuple[int, int]]:
-    """按长图高度生成自上而下、带重叠区的切片窗口 [(y1, y2), ...]。"""
-    window_h = max(MIN_SLICE_HEIGHT, int(round(width * SLICE_WINDOW_ASPECT)))
-    if height <= window_h:
-        return [(0, height)]
-
-    overlap_h = max(MIN_SLICE_OVERLAP, int(round(width * SLICE_OVERLAP_ASPECT)))
-    step = max(200, window_h - overlap_h)
-    windows: List[Tuple[int, int]] = []
-    y_start = 0
-    while y_start < height:
-        y_end = min(height, y_start + window_h)
-        windows.append((y_start, y_end))
-        if y_end >= height:
-            break
-        y_start += step
-    return windows
-
-
-def _box_iou_1d(a1: float, a2: float, b1: float, b2: float) -> float:
-    inter = max(0.0, min(a2, b2) - max(a1, b1))
-    union = max(a2, b2) - min(a1, b1)
-    return inter / union if union > 0 else 0.0
-
-
 def _item_height(item: Dict[str, Any]) -> float:
     _, top, _, bottom = item_bounds(item)
     return max(1.0, float(bottom - top))
@@ -994,357 +954,95 @@ def _sort_reading_order(items: List[Dict[str, Any]]) -> List[Dict[str, Any]]:
     return ordered
 
 
-def _deduplicate_slice_items(
-    items: List[Dict[str, Any]],
-    width: int,
-) -> List[Dict[str, Any]]:
-    """合并重叠切片中重复识别出的同一行 OCR 文本框，保留高置信度结果。"""
-    if not items:
-        return []
-
-    sorted_items = _sort_reading_order(items)
-    kept: List[Dict[str, Any]] = []
-    max_cy_diff = max(18.0, width * 0.03)
-    max_cx_diff = max(30.0, width * 0.08)
-
-    for item in sorted_items:
-        l1, t1, r1, b1 = item_bounds(item)
-        norm_text = re.sub(r"\s+", "", item["text"])
-        duplicate_idx: Optional[int] = None
-
-        for idx, existing in enumerate(kept):
-            if abs(item["cy"] - existing["cy"]) > max_cy_diff:
-                continue
-            if abs(item["cx"] - existing["cx"]) > max_cx_diff:
-                continue
-            l2, t2, r2, b2 = item_bounds(existing)
-            y_iou = _box_iou_1d(t1, b1, t2, b2)
-            x_iou = _box_iou_1d(l1, r1, l2, r2)
-            existing_norm = re.sub(r"\s+", "", existing["text"])
-            same_or_prefix = (
-                norm_text == existing_norm
-                or (len(norm_text) >= 2 and norm_text in existing_norm)
-                or (len(existing_norm) >= 2 and existing_norm in norm_text)
-            )
-            if (y_iou >= 0.45 and x_iou >= 0.45) or (
-                same_or_prefix and y_iou >= 0.35
-            ):
-                duplicate_idx = idx
-                break
-
-        if duplicate_idx is None:
-            kept.append(item)
-        else:
-            existing = kept[duplicate_idx]
-            new_rank = (len(norm_text), item["score"])
-            old_rank = (len(re.sub(r"\s+", "", existing["text"])), existing["score"])
-            if new_rank > old_rank:
-                kept[duplicate_idx] = item
-
-    return _sort_reading_order(kept)
-
-
-def _detect_all_bubbles(
-    img: Any,
-    width: int,
-    height: int,
-    is_long_image: bool,
-    windows: List[Tuple[int, int]],
-    chat_top_ratio: float,
-    chat_bottom_ratio: float,
-) -> List[Dict[str, Any]]:
-    """
-    检测整张图片的气泡框。
-    长图先执行整图检测，再对各切片子图补充检测并还原全局坐标，防止长图首尾或小气泡漏检。
-    """
-    bubble_detections = find_message_boxes_in_image(
-        img,
-        chat_top_ratio=chat_top_ratio,
-        chat_bottom_ratio=chat_bottom_ratio,
-        padding_y=MESSAGE_POSITION_PADDING_Y,
-    )
-    if not (is_long_image and len(windows) > 1):
-        return bubble_detections
-
-    extra_bubbles: List[Dict[str, Any]] = []
-    num_windows = len(windows)
-    for win_idx, (y_start, y_end) in enumerate(windows):
-        sub_img = img[y_start:y_end, :]
-        sub_h = sub_img.shape[0]
-        sub_top_ratio = chat_top_ratio if win_idx == 0 else 0.0
-        sub_bottom_ratio = chat_bottom_ratio if win_idx == num_windows - 1 else 1.0
-        sub_bubbles = find_message_boxes_in_image(
-            sub_img,
-            chat_top_ratio=sub_top_ratio,
-            chat_bottom_ratio=sub_bottom_ratio,
-            padding_y=MESSAGE_POSITION_PADDING_Y,
-        )
-        for det in sub_bubbles:
-            mb = det["message_box"]
-            bx = det["box"]
-            if win_idx > 0 and mb[1] <= 2:
-                continue
-            if win_idx < num_windows - 1 and mb[3] >= sub_h - 2:
-                continue
-            g_mb = [mb[0], mb[1] + y_start, mb[2], mb[3] + y_start]
-            g_bx = [bx[0], bx[1] + y_start, bx[2], bx[3] + y_start]
-            is_dup = any(
-                abs(g_mb[1] - ex["message_box"][1]) < 16
-                and abs(g_mb[3] - ex["message_box"][3]) < 16
-                and abs(g_mb[0] - ex["message_box"][0]) < 24
-                for ex in bubble_detections + extra_bubbles
-            )
-            if not is_dup:
-                copied = dict(det)
-                copied["message_box"] = g_mb
-                copied["box"] = g_bx
-                extra_bubbles.append(copied)
-
-    if extra_bubbles:
-        bubble_detections.extend(extra_bubbles)
-        bubble_detections.sort(key=lambda d: (d["message_box"][1], d["message_box"][0]))
-    return bubble_detections
-
-
-def parse_chat_paddle27(
-    image_path: str,
-    reference_date: Optional[date] = None,
+def ocr_long_pic(
+    image_path: str | Path,
+    *,
+    recipient: str | None = None,
+    platform: str = "GENERIC",
+    reference_date: date | None = None,
     debug: bool = False,
-) -> Dict[str, Any]:
-    """
-    针对聊天长图（以及普通单屏截图）的顺序 OCR 解析函数。
-    参数与返回结构与 ocr_Chat.parse_chat_paddle27 保持一致。
-    """
-    summary_debug = debug
-    debug = False
-
-    try:
-        img = read_image(image_path)
-    except ValueError as exc:
-        raise FileNotFoundError(f"无法读取图片: {image_path}") from exc
-
-    height, width, _ = img.shape
-    file_name = Path(image_path).name
-    debug_path: Optional[Path] = None
-    if debug:
-        source_path = Path(image_path)
-        debug_path = source_path.with_name(
-            f"{source_path.stem}_debug{source_path.suffix or '.jpg'}"
-        )
-
-    is_long_image = height > width * 2.6
-    single_screen_h = width * 2.16
-    if is_long_image:
-        header_min_y = 0.05 * single_screen_h
-        header_max_y = 0.14 * single_screen_h
-        default_body_min_y = 0.11 * single_screen_h
-        bottom_bar_h = 0.09 * single_screen_h
-        chat_bottom_y = float(height) - bottom_bar_h
-        bottom_input_guard_y = float(height) - 0.095 * single_screen_h
-    else:
-        header_min_y = 0.05 * height
-        header_max_y = 0.14 * height
-        default_body_min_y = 0.11 * height
-        bottom_bar_h = 0.10 * height
-        chat_bottom_y = float(height) - bottom_bar_h
-        bottom_input_guard_y = 0.90 * height
-
-    chat_top_ratio = max(0.01, min(0.10, header_max_y / max(1.0, float(height))))
-    chat_bottom_ratio = max(0.90, min(0.995, chat_bottom_y / max(1.0, float(height))))
-
-    windows = _compute_slice_windows(height, width)
-    bubble_detections = _detect_all_bubbles(
-        img=img,
-        width=width,
-        height=height,
-        is_long_image=is_long_image,
-        windows=windows,
-        chat_top_ratio=chat_top_ratio,
-        chat_bottom_ratio=chat_bottom_ratio,
+) -> dict[str, Any]:
+    """一次识别整张长图，保留全图坐标和消息顺序。"""
+    return parse_chat_content(
+        read_image(image_path), file_name=Path(image_path).name,
+        mode="long_pic", recipient=recipient, platform=platform,
+        reference_date=reference_date, debug=debug,
     )
 
-    if debug:
-        logger.debug(
-            "[OCR SLICE PLAN] file={} size=({}x{}) is_long={} slices={} windows={!r}",
-            file_name, width, height, is_long_image, len(windows), windows,
-        )
-        for bubble_id, detection in enumerate(bubble_detections):
-            logger.debug(
-                "[OCR BUBBLE] file={} id={} color={!r} message_box={!r} box={!r}",
-                file_name, bubble_id, detection.get("color"),
-                detection.get("message_box"), detection.get("box"),
-            )
 
+def parse_chat_content(
+    img: np.ndarray,
+    *,
+    file_name: str,
+    mode: Literal["frame", "long_pic"],
+    recipient: str | None,
+    platform: str,
+    reference_date: date | None,
+    debug: bool,
+) -> dict[str, Any]:
+    """对传入的完整正文数组执行一次 OCR，所有位置均相对此数组。"""
+    height, width = img.shape[:2]
+    recipient = (recipient or "").strip() or None
     frame_index, timestamp_seconds = parse_frame_filename(file_name)
     source = {
         "file_name": file_name,
-        "platform": "wechat",
+        "platform": platform,
+        "recipient": recipient,
         "width": width,
         "height": height,
         "frame_index": frame_index,
         "timestamp_seconds": timestamp_seconds,
+        "ocr_mode": mode,
+        "content_region": {
+            "top_y": 0, "bottom_y": height,
+            "top_margin_ratio": 0.0, "bottom_margin_ratio": 0.0,
+        },
     }
 
-    raw_slice_items: List[Dict[str, Any]] = []
-    for slice_index, (y_start, y_end) in enumerate(windows):
-        slice_img = img[y_start:y_end, :]
-        result = run_ocr_raw(slice_img, cls=True)
-        for page_index, page in enumerate(result or []):
-            if not page:
-                if debug:
-                    logger.debug(
-                        "[OCR] file={} slice={} y=({},{}) page={} empty",
-                        file_name, slice_index, y_start, y_end, page_index,
-                    )
+    result = run_ocr_raw(img, cls=True)
+    bubble_detections = find_message_boxes_in_image(
+        img, chat_top_ratio=0.0, chat_bottom_ratio=1.0,
+        padding_y=MESSAGE_POSITION_PADDING_Y,
+    )
+    items: List[Dict[str, Any]] = []
+    for page in result or []:
+        for box, (raw_text, score) in page or []:
+            text = str(raw_text).strip()
+            if not text:
                 continue
-            for box_index, (box, (raw_text, score)) in enumerate(page):
-                raw_text = str(raw_text)
-                text = raw_text.strip()
-                global_box = [[pt[0], pt[1] + y_start] for pt in box]
-                if not text:
-                    if debug:
-                        logger.debug(
-                            "[OCR BOX] file={} slice={} page={} box={} raw={!r} "
-                            "ignored=empty score={:.4f} coords={!r}",
-                            file_name, slice_index, page_index, box_index,
-                            raw_text, float(score), global_box,
-                        )
-                    continue
-                normalized_text = normalize_wechat_fixed_message(text)
-                if debug:
-                    logger.debug(
-                        "[OCR BOX] file={} slice={} page={} box={} raw={!r} "
-                        "normalized={!r} score={:.4f} coords={!r}",
-                        file_name, slice_index, page_index, box_index,
-                        raw_text, normalized_text, float(score), global_box,
-                    )
-                cx, cy = box_center(global_box)
-                raw_slice_items.append({
-                    "box": global_box,
-                    "text": normalized_text,
-                    "score": float(score),
-                    "cx": cx,
-                    "cy": cy,
-                })
+            cx, cy = box_center(box)
+            items.append({
+                "box": box,
+                "text": normalize_wechat_fixed_message(text),
+                "score": float(score),
+                "cx": cx,
+                "cy": cy,
+            })
 
-    items = _deduplicate_slice_items(raw_slice_items, width)
+    items = _sort_reading_order(items)
     if debug:
-        logger.debug("[OCR SLICE MERGE] file={} raw_boxes={} deduplicated={}",
-                     file_name, len(raw_slice_items), len(items))
-
+        logger.debug("[OCR] mode={} body={}x{} lines={}", mode, width, height, len(items))
     if not items:
-        if summary_debug:
-            logger.debug("[OCR] {}: 0 条消息", file_name)
         return {"source": source, "time_separators": [], "messages": []}
-
-    # 1. 接收人（顶部标题栏居中）
-    header_items = [
-        it for it in items
-        if header_min_y <= it["cy"] <= header_max_y
-        and 0.30 * width <= it["cx"] <= 0.70 * width
-    ]
-    receiver_candidates = [
-        it for it in header_items
-        if parse_timestamp_text(it["text"], reference_date=reference_date) is None
-        and not is_wechat_fixed_message(it["text"])
-    ]
-    receiver_candidates.sort(key=lambda x: abs(x["cx"] - width * 0.5))
-    receiver_item = receiver_candidates[0] if receiver_candidates else None
-    receiver = receiver_item["text"] if receiver_item else None
-    if debug:
-        logger.debug(
-            "[OCR RECEIVER] file={} header_items={!r} candidates={!r} selected={!r}",
-            file_name,
-            [(it["text"], round(it["cx"], 1), round(it["cy"], 1),
-              is_wechat_fixed_message(it["text"])) for it in header_items],
-            [(it["text"], round(it["cx"], 1), round(it["cy"], 1))
-             for it in receiver_candidates],
-            receiver,
-        )
-
-    # 2. 过滤顶部状态栏与底部输入栏，按垂直坐标从上到下排序
-    body_min_y = default_body_min_y
-    if receiver_item is not None:
-        body_min_y = max(body_min_y, receiver_item["cy"] + 12.0)
-    has_receiver_anchor = receiver_item is not None
 
     time_separator_items = [
         item for item in items
         if _is_centered_time_separator_candidate(
-            item=item,
-            width=width,
-            header_min_y=header_min_y,
-            chat_bottom_y=chat_bottom_y,
-            is_long_image=is_long_image,
-            bubble_detections=bubble_detections,
+            item=item, width=width, bubble_detections=bubble_detections,
             reference_date=reference_date,
         )
     ]
-    if debug:
-        for item in items:
-            if item not in time_separator_items and re.search(r"[:：/]|月", item["text"]):
-                parsed_time = parse_timestamp_text(item["text"], reference_date=reference_date)
-                in_vertical_range = (
-                    (item["cy"] > header_min_y)
-                    if is_long_image
-                    else (header_min_y < item["cy"] < chat_bottom_y)
-                )
-                centered = abs(item["cx"] - width / 2) <= width * 0.22
-                overlaps_bubble = _overlaps_message_bubble(item, bubble_detections)
-                if not in_vertical_range:
-                    skip_reason = "vertical_out_of_range"
-                elif not centered:
-                    skip_reason = "offset_too_wide"
-                elif overlaps_bubble:
-                    skip_reason = "overlaps_bubble"
-                elif parsed_time is None:
-                    skip_reason = "parsed_none"
-                else:
-                    skip_reason = "other_filter"
-                logger.debug(
-                    "[TIME SEP SKIP] file={} text={!r} reason={} center=({:.1f},{:.1f})",
-                    file_name, item["text"], skip_reason, item["cx"], item["cy"],
-                )
-
-    time_separator_item_ids = {id(item) for item in time_separator_items}
     for item in time_separator_items:
         item["_is_time_separator"] = True
 
     body_items = [
         it for it in items
-        if (
-            (it["cy"] > body_min_y or id(it) in time_separator_item_ids)
-            and (
-                is_long_image
-                or has_receiver_anchor
-                or it["cy"] > header_max_y
-                or is_wechat_fixed_message(it["text"])
-                or _overlaps_message_bubble(it, bubble_detections)
-                or id(it) in time_separator_item_ids
-            )
-            and (
-                (not is_long_image and it["cy"] < bottom_input_guard_y)
-                or (is_long_image and it["cy"] < chat_bottom_y)
-                or _overlaps_message_bubble(it, bubble_detections)
-                or id(it) in time_separator_item_ids
-            )
-            and "hold to convert" not in it["text"].lower()
-            and it["text"].strip() not in {"按住说话", "Hold to talk"}
-            and not is_left_avatar_label(it, width, bubble_detections)
-        )
+        if "hold to convert" not in it["text"].lower()
+        and it["text"].strip() not in {"按住说话", "Hold to talk"}
+        and not is_left_avatar_label(it, width, bubble_detections)
     ]
-    if debug:
-        logger.debug(
-            "[OCR BODY] file={} body_min_y={:.1f} items={!r}",
-            file_name, body_min_y,
-            [(it["text"], round(it["cy"], 1)) for it in body_items],
-        )
-
     media_items = detect_media_bubbles(
-        img,
-        items,
-        header_bottom_y=body_min_y,
-        chat_bottom_y=chat_bottom_y,
+        img, items, header_bottom_y=0, chat_bottom_y=height,
     )
     for media in media_items:
         x1, y1, x2, y2 = media["bbox"]
@@ -1357,9 +1055,8 @@ def parse_chat_paddle27(
         img=img,
         bubble_detections=bubble_detections,
         body_items=body_items,
-        header_bottom_y=body_min_y,
-        chat_bottom_y=chat_bottom_y,
-        debug=debug,
+        header_bottom_y=0,
+        chat_bottom_y=height,
     )
     body_items = _sort_reading_order(body_items)
     body_items = merge_transfer_cards(body_items, width, height)
@@ -1368,32 +1065,23 @@ def parse_chat_paddle27(
         {"text": item["text"], "position": item_position(item)}
         for item in time_separator_items
     ]
-    if debug:
-        logger.debug(
-            "[OCR TIME SEPARATORS] file={} items={!r}",
-            file_name,
-            [(item["text"], round(item["cy"], 1)) for item in time_separator_items],
-        )
 
-    # 3. 顺序分配发送时间与兜底标记
     messages = assign_send_times(
         body_items,
         width,
         reference_date=reference_date,
-        receiver=receiver,
+        receiver=recipient,
         bubble_detections=bubble_detections,
         image_height=height,
-        debug=debug,
     )
     coalesce_adjacent_message_positions(messages, width)
-    messages = merge_multiline_messages(messages, debug=debug)
+    messages = merge_multiline_messages(messages)
     for message in messages:
         message.pop("_bubble_id", None)
         message.pop("_has_explicit_year", None)
 
-    if summary_debug:
-        logger.debug("[OCR] {}: {} 条消息", file_name, len(messages))
-
+    if debug:
+        logger.debug("[OCR] mode={} messages={}", mode, len(messages))
     return {
         "source": source,
         "time_separators": time_separators,
@@ -1402,9 +1090,8 @@ def parse_chat_paddle27(
 
 
 if __name__ == "__main__":
-    img_path = Path(r"F:\video_ocr\artifacts\keyframes\1a9d9ac108c782ffaaab5ba928e4039f\20261210_220955_092872_ff0c34d8\frames_valid\frame_46_4.600s.png")
-    res = parse_chat_paddle27(str(img_path), debug=True)
-
-    for message in res.get("messages", []):
-        logger.info("[{}] {}: {}", message.get("timestamp", ""),
-                    message.get("sender", "未识别"), message.get("content", ""))
+    result = ocr_long_pic(image_path=r"F:\video_ocr\artifacts\keyframes\1a9d9ac108c782ffaaab5ba928e4039f\20261214_234239_413526_2bb5a409\long_images\merged_long_001.jpg",
+                          recipient="wengweng",
+                          debug=True)
+    for c in result["messages"]:
+        print(c["sender"],c["timestamp"],c["content"])

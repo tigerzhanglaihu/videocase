@@ -5,7 +5,6 @@ from __future__ import annotations
 import cv2
 import os
 from typing import Callable
-from loguru import logger
 
 from utils.classifier import Classification
 from utils.chat_screenshot_detector import detect_chat_app
@@ -122,14 +121,10 @@ def detect_chat_video(
 
 def classify_video(video_path: str, debug: bool = False) -> Classification:
     """Adapt the chat-app detector result to the video pipeline contract."""
-    ui_bounds: dict[str, float] = {}
+    ui_bounds = {}
 
     def capture_ui_bounds(frame: object) -> None:
-        try:
-            ui_bounds.update(calculate_chat_ui_bounds(frame))
-        except Exception as exc:
-            if debug:
-                logger.debug("Could not calculate chat UI bounds: {}", exc)
+        ui_bounds.update(calculate_chat_ui_bounds(frame, with_recipient=True))
 
     detected_platform = detect_chat_video(
         video_path,
@@ -137,8 +132,8 @@ def classify_video(video_path: str, debug: bool = False) -> Classification:
         on_chat_match=capture_ui_bounds,
     )
     if detected_platform in {"wechat", "qq"}:
-        top_ratio = ui_bounds.get("top_ratio")
-        bottom_ratio = ui_bounds.get("bottom_ratio")
+        top_ratio = ui_bounds["top_ratio"]
+        bottom_ratio = ui_bounds["bottom_ratio"]
         return Classification(
             "CHAT",
             detected_platform.upper(),
@@ -146,7 +141,9 @@ def classify_video(video_path: str, debug: bool = False) -> Classification:
             f"Detected {detected_platform.upper()} chat interface in sampled video frames.",
             "chat_screenshot_detector",
             chat_top_ratio=top_ratio,
-            search_bottom_ratio=(1.0 - bottom_ratio) if bottom_ratio is not None else None,
+            search_bottom_ratio=1.0 - bottom_ratio,
+            chat_bottom_margin_ratio=bottom_ratio,
+            recipient=ui_bounds["recipient"],
         )
     return Classification(
         "NON_CHAT",

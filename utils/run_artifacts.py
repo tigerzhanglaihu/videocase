@@ -11,6 +11,8 @@ from uuid import uuid4
 import cv2
 import numpy as np
 
+from utils.updown_check import CROPPED_DIR_NAME
+
 
 class KeyframeRunLog:
     def __init__(self, input_path: Path, root: Path | None = None) -> None:
@@ -21,8 +23,8 @@ class KeyframeRunLog:
         self.stage_directories = {
             "frames": self.directory / "frames",
             "valid_frames": self.directory / "frames_valid",
+            "cropped_frames": self.directory / CROPPED_DIR_NAME,
             "deduplicated_frames": self.directory / "frames_deduplicated",
-            "preprocessed_frames": self.directory / "frames_preprocessed",
             "forward_frames": self.directory / "keyframes_forward",
             "reverse_frames": self.directory / "keyframes_reverse",
             "keyframes": self.directory / "keyframes",

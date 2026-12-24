@@ -1,9 +1,11 @@
+"""按录屏时间扫描已裁剪的聊天正文，跟踪顶部或底部气泡。"""
 
 from __future__ import annotations
 
 import logging
 import re
 import shutil
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal
@@ -11,6 +13,11 @@ from typing import Any, Literal
 import cv2
 import numpy as np
 from loguru import logger as loguru_logger
+
+if __package__ in (None, ""):
+    sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from utils.chat_frame import read_image, save_image
 from utils.frame_sort import frame_file_sort_key
 
 
@@ -20,6 +27,7 @@ logger = logging.getLogger(__name__)
 def _debug_log(enabled: bool, *args: Any) -> None:
     if enabled:
         logger.debug(*args)
+
 
 FindType = Literal["bottom", "top"]
 
@@ -36,827 +44,217 @@ class AnchorMatch:
     found: bool
     score: float | None
     position: tuple[int, int] | None
-    at_top: bool
 
 
 @dataclass
-class DirectionResult:
-    keyframes: list[Path]
-    initialized: bool = False
+class _Anchor:
+    path: Path
+    image: np.ndarray
+    template: np.ndarray
+    box: tuple[int, int, int, int]
+    bubble: tuple[int, int, int, int]
 
+    def distance(self, direction: Literal["up", "down"], height: int, match_y: int) -> int:
+        """模板含外扩像素，距离只按实际气泡边界计算。"""
+        dy = match_y - self.box[1]
+        if direction == "up":
+            return self.bubble[1] + dy
+        return height - (self.bubble[3] + dy)
 
-# ============================================================
-# Public API
-# ============================================================
 
 def filter_chat_keyframes_bidirectional(
     input_dir: str | Path,
     output_dir: str | Path,
     *,
-    search_top_ratio: float = 0.05,
-    search_bottom_ratio: float = 0.92,
-    match_threshold: float = 0.80,
-    top_threshold: float = 0.25,
-    movement_tolerance_px: float = MOVEMENT_TOLERANCE_PX,
     scroll_type: Literal["up", "down"],
-    chat_top_ratio: float = 0.12,
-    chat_bottom_ratio: float = 0.92,
-    min_width: int = 35,
-    min_height: int = 18,
-    min_area: int = 300,
-    chat_frames_prevalidated: bool = False,
-    prepared_frames: dict[
-        str,
-        tuple[
-            bool,
-            tuple[int, int, int, int] | None,
-            tuple[int, int, int, int] | None,
-        ],
-    ] | None = None,
+    match_threshold: float = 0.80,
+    movement_tolerance_px: float = MOVEMENT_TOLERANCE_PX,
     debug: bool = False,
     debug_dir: str | Path | None = None,
 ) -> list[Path]:
+    """对已通过界面、裁剪、清晰度及去重处理的正文帧执行一次正序扫描。
+
+    up 跟踪底部气泡到顶部，down 跟踪顶部气泡到底部。两路均按视频时间
+    返回图片，保留首尾、失配和缺少完整气泡的帧。调试图不参与筛选。
     """
-    按指定滚动方向筛选聊天关键帧。
-
-    正向：
-        Anchor 从当前帧底部消息框提取。
-        在下一帧中寻找 Anchor。
-        Anchor 向顶部移动时更新 Candidate。
-
-    反向：
-        Anchor 从当前帧顶部消息框提取。
-        在上一帧中寻找 Anchor。
-        Anchor 向底部移动时更新 Candidate。
-
-    prepared_frames:
-        {
-            filename: (
-                is_blurry,
-                bottom_crop,
-                top_crop,
-            )
-        }
-
-        crop 格式为 (x1, y1, x2, y2)，表示气泡边界框。
-
-    Returns:
-        输出目录中的关键帧 Path 列表。
-    """
-    input_dir = Path(input_dir)
-    output_dir = Path(output_dir)
-
-    if scroll_type not in {"up", "down"}:
+    if scroll_type not in ("up", "down"):
         raise ValueError("scroll_type must be 'up' or 'down'")
+    _validate_match_threshold(match_threshold)
+    if not np.isfinite(movement_tolerance_px) or movement_tolerance_px < 0:
+        raise ValueError("movement_tolerance_px must be finite and non-negative")
 
-    images = _collect_images(input_dir)
+    images = _collect_images(Path(input_dir))
     if not images:
         return []
-
-    _validate_filter_parameters(
-        match_threshold,
-        top_threshold,
-        movement_tolerance_px,
-        search_top_ratio,
-        search_bottom_ratio,
-        chat_top_ratio,
-        chat_bottom_ratio,
-    )
-
+    output_dir = Path(output_dir)
     output_dir.mkdir(parents=True, exist_ok=True)
-
     annotated_dir = Path(debug_dir) if debug_dir is not None else output_dir / "annotated"
     if debug:
         annotated_dir.mkdir(parents=True, exist_ok=True)
 
-    # up scans forward from a bottom anchor; down scans backward from a top anchor.
-    result = _filter_direction(
-        images,
-        reverse=(scroll_type == "down"),
-        search_top_ratio=search_top_ratio,
-        search_bottom_ratio=search_bottom_ratio,
-        match_threshold=match_threshold,
-        top_threshold=top_threshold,
+    selected = _filter_direction(
+        images, scroll_type=scroll_type, match_threshold=match_threshold,
         movement_tolerance_px=movement_tolerance_px,
-        chat_top_ratio=chat_top_ratio,
-        chat_bottom_ratio=chat_bottom_ratio,
-        min_width=min_width,
-        min_height=min_height,
-        min_area=min_area,
-        chat_frames_prevalidated=chat_frames_prevalidated,
-        prepared_frames=prepared_frames,
-        annotated_dir=annotated_dir,
-        debug=debug,
+        annotated_dir=annotated_dir, debug=debug,
     )
-
-    selected = {path.name: path for path in result.keyframes}
-
-    ordered = sorted(
-        selected.values(),
-        key=_image_sort_key,
-    )
-
-    # 统一复制到输出目录。
-    output_paths: list[Path] = []
-
-    for source_path in ordered:
+    output_paths = []
+    for source_path in selected:
         target_path = output_dir / source_path.name
-
         if source_path.resolve() != target_path.resolve():
             shutil.copy2(source_path, target_path)
-
         output_paths.append(target_path)
-
-    if debug:
-        _debug_log(True, "Filtering completed: scroll_type=%s input=%d selected=%d",
-                   scroll_type, len(images), len(output_paths))
-
+    _debug_log(debug, "Filtering completed: scroll_type=%s input=%d selected=%d",
+               scroll_type, len(images), len(output_paths))
     return output_paths
 
-
-# ============================================================
-# Directional state machine
-# ============================================================
 
 def _filter_direction(
     images: list[Path],
     *,
-    reverse: bool,
-    search_top_ratio: float,
-    search_bottom_ratio: float,
+    scroll_type: Literal["up", "down"],
     match_threshold: float,
-    top_threshold: float,
     movement_tolerance_px: float,
-    chat_top_ratio: float,
-    chat_bottom_ratio: float,
-    min_width: int,
-    min_height: int,
-    min_area: int,
-    chat_frames_prevalidated: bool,
-    prepared_frames: dict | None,
     annotated_dir: Path,
     debug: bool,
-) -> DirectionResult:
-    ordered_images = list(reversed(images)) if reverse else list(images)
-
-    direction_name = "reverse" if reverse else "forward"
-    find_type: FindType = "top" if reverse else "bottom"
-
-    keyframes: list[Path] = []
-
-    anchor: np.ndarray | None = None
-    anchor_name: str | None = None
-    anchor_source_image: np.ndarray | None = None
-    anchor_box: tuple[int, int, int, int] | None = None
-
-    # Candidate 保存原图路径和 Anchor 在当前图中的 Y 坐标。
+) -> list[Path]:
+    """锚点固定到本段结算。只在距离改善超过容差时更新候选。"""
+    downward = scroll_type == "down"
+    direction = "reverse" if downward else "forward"
+    find_type: FindType = "top" if downward else "bottom"
+    selected: set[Path] = set()
+    anchor: _Anchor | None = None
     candidate: tuple[Path, int] | None = None
 
-    # 只有整个方向的第一张有效图可以作为初始化首帧。
-    first_valid_frame_retained = False
-
-    for order_index, image_path in enumerate(ordered_images):
-        try:
-            current = read_image(image_path)
-        except ValueError:
-            logger.warning(
-                "[%s] Cannot read image: %s",
-                direction_name,
-                image_path.name,
-            )
-
+    for path in images:
+        current = read_image(path)
+        detected = find_nearest_message_box_in_image(current, find_type, _debug=debug)
+        if detected is None:
+            # 当前帧可能含图片、截断消息或时间分隔符，不允许无气泡就丢帧。
             if candidate is not None:
-                _append_keyframe(keyframes, candidate[0])
-                candidate = None
-
-            anchor = None
-            anchor_name = None
-            anchor_source_image = None
-            anchor_box = None
+                selected.add(candidate[0])
+            selected.add(path)
+            anchor = candidate = None
+            _debug_log(debug, "[%s] bubble missing; keep=%s reset", direction, path.name)
             continue
 
-        # ----------------------------------------------------
-        # 1. 模糊检测
-        # ----------------------------------------------------
-        if prepared_frames is None:
-            blur_result = is_blurry(
-                current,
-                debug=debug,
-                frame_name=image_path.name,
-            )
-            frame_is_blurry = bool(blur_result["is_blurry"])
-            blur_score = blur_result["score"]
-            frame_anchor = None
-            frame_anchor_box = None
-        else:
-            prepared = prepared_frames.get(image_path.name)
+        if anchor is not None:
+            match = locate_anchor(anchor.template, current, match_threshold)
+            distance = None
+            delta = None
+            decision = "match_failed"
+            if match.found and match.position is not None:
+                distance = anchor.distance(scroll_type, current.shape[0], match.position[1])
+                best = candidate[1] if candidate else anchor.distance(
+                    scroll_type, anchor.image.shape[0], anchor.box[1],
+                )
+                delta = distance - best
+                if delta < -movement_tolerance_px:
+                    decision = "closer"
+                elif delta > movement_tolerance_px:
+                    decision = "rollback"
+                else:
+                    decision = "stationary"
 
-            if prepared is None:
-                if candidate is not None:
-                    _append_keyframe(keyframes, candidate[0])
-                candidate = None
-                anchor = None
-                anchor_name = None
-                anchor_source_image = None
-                anchor_box = None
-                _debug_log(debug,
-                           "[%s] prepared data missing; reset state frame=%s",
-                           direction_name, image_path.name)
-                continue
-
-            frame_is_blurry, bottom_crop, top_crop = prepared
-            crop = top_crop if reverse else bottom_crop
-
-            frame_anchor = (
-                None if crop is None
-                else _crop_anchor(current, crop)
-            )
-            frame_anchor_box = crop
-
-            blur_score = "cached"
-
-        if frame_is_blurry:
-            _debug_log(debug,
-                "[%s] blurry frame=%s score=%s",
-                direction_name,
-                image_path.name,
-                blur_score,
-            )
-            # 模糊图不改变 Anchor/Candidate。
-            continue
-
-        # ----------------------------------------------------
-        # 2. 聊天画面判断
-        # ----------------------------------------------------
-        observation = None
-
-        if not chat_frames_prevalidated:
-            frame_index, timestamp = _frame_identity(
-                image_path,
-                order_index,
-            )
-
-            observation = observe_chat_frame_visual(
-                current,
-                frame_index,
-                timestamp,
-            )
-
-            if not is_chat_observation(
-                observation,
-                current.shape,
-                source=image_path.name,
-            ):
+            if debug:
                 _debug_log(
-                    debug,
-                    "[%s] chat validation failed; drop frame=%s",
-                    direction_name,
-                    image_path.name,
+                    True,
+                    "[%s] frame=%s anchor=%s score=%s position=%s candidate=%s "
+                    "distance=%s delta=%s decision=%s",
+                    direction, path.name, anchor.path.name, match.score, match.position,
+                    candidate[0].name if candidate else None, distance, delta, decision,
                 )
-                # 非聊天画面不充当新锚点；保留已有锚点供短暂遮挡后续匹配。
+                _save_anchor_comparison(
+                    current, anchor.template, anchor.image, anchor.box, match,
+                    path.name, annotated_dir, anchor_name=anchor.path.name,
+                    reverse=downward, distance=distance, decision=decision,
+                )
+
+            if decision == "closer" and distance is not None:
+                candidate = (path, distance)
+                continue
+            if decision == "stationary":
                 continue
 
-        # ----------------------------------------------------
-        # 3. 提取当前帧 Anchor
-        # ----------------------------------------------------
-        if prepared_frames is None:
-            detection = find_nearest_message_box_in_image(
-                current,
-                find_type,
-                _debug=debug,
-                chat_top_ratio=chat_top_ratio,
-                chat_bottom_ratio=chat_bottom_ratio,
-                min_width=min_width,
-                min_height=min_height,
-                min_area=min_area,
-            )
-
-            if detection is None:
-                _debug_log(debug,
-                    "[%s] bubble missing; drop frame=%s and close segment",
-                    direction_name,
-                    image_path.name,
-                )
-
-                if candidate is not None:
-                    _append_keyframe(keyframes, candidate[0])
-                    candidate = None
-
-                anchor = None
-                anchor_name = None
-                anchor_source_image = None
-                anchor_box = None
-                continue
-
-            bubble_box = detection.get("message_box") or detection["box"]
-            frame_anchor_box = tuple(map(int, bubble_box))
-            frame_anchor = _crop_anchor(
-                current,
-                _padded_anchor_box(current, frame_anchor_box),
-            )
-            _debug_log(
-                debug,
-                "[%s] anchor detected frame=%s bubble_box=%s template_size=%s",
-                direction_name,
-                image_path.name,
-                bubble_box,
-                None if frame_anchor is None else (frame_anchor.shape[1], frame_anchor.shape[0]),
-            )
-
-        elif frame_anchor is None:
-            _debug_log(debug,
-                "[%s] prepared anchor missing: %s",
-                direction_name,
-                image_path.name,
-            )
-
+            # 失配或明显回退时保留最接近目标边缘的帧和当前帧。
             if candidate is not None:
-                _append_keyframe(keyframes, candidate[0])
+                selected.add(candidate[0])
                 candidate = None
 
-            anchor = None
-            anchor_name = None
-            anchor_source_image = None
-            anchor_box = None
-            continue
+        selected.add(path)
+        bubble = detected["message_box"]
+        box = _padded_anchor_box(current, bubble)
+        x1, y1, x2, y2 = box
+        anchor = _Anchor(path, current, current[y1:y2, x1:x2], box, bubble)
+        _debug_log(debug, "[%s] initialize anchor=%s bubble_box=%s template_size=%s",
+                   direction, path.name, bubble, (x2 - x1, y2 - y1))
 
-        if frame_anchor is None or frame_anchor.size == 0:
-            _debug_log(
-                debug,
-                "[%s] invalid bubble crop; drop frame=%s and close segment",
-                direction_name,
-                image_path.name,
-            )
-            if candidate is not None:
-                _append_keyframe(keyframes, candidate[0])
-                candidate = None
-
-            anchor = None
-            anchor_name = None
-            anchor_source_image = None
-            anchor_box = None
-            continue
-
-        # ----------------------------------------------------
-        # 4. 初始化 Anchor
-        # ----------------------------------------------------
-        if anchor is None:
-            if not first_valid_frame_retained:
-                _append_keyframe(keyframes, image_path)
-                first_valid_frame_retained = True
-
-            anchor = frame_anchor
-            anchor_name = image_path.name
-            anchor_source_image = current
-            anchor_box = frame_anchor_box
-
-            _debug_log(debug,
-                "[%s] initialize anchor=%s",
-                direction_name,
-                anchor_name,
-            )
-            continue
-
-        # ----------------------------------------------------
-        # 5. 在当前图片中定位 Anchor
-        # ----------------------------------------------------
-        match = locate_anchor(
-            anchor,
-            current,
-            match_threshold=match_threshold,
-            top_threshold=top_threshold,
-            search_top_ratio=search_top_ratio,
-            search_bottom_ratio=search_bottom_ratio,
-        )
-
-        edge_boundary = int(
-            current.shape[0] * (1.0 - top_threshold)
-        )
-
-        edge_reached = (
-            match.found
-            and match.position is not None
-            and (
-                match.position[1] + anchor.shape[0] >= edge_boundary
-                if reverse
-                else match.at_top
-            )
-        )
-
-        if debug:
-            candidate_name = candidate[0].name if candidate is not None else None
-            candidate_y = candidate[1] if candidate is not None else None
-            delta_y = (
-                match.position[1] - candidate_y
-                if match.position is not None and candidate_y is not None
-                else None
-            )
-            logger.debug(
-                "[%s] frame=%s anchor=%s score=%s position=%s candidate=%s candidate_y=%s delta_y=%s edge=%s",
-                direction_name, image_path.name, anchor_name, match.score,
-                match.position, candidate_name, candidate_y, delta_y, edge_reached,
-            )
-
-        if debug and anchor_source_image is not None and anchor_box is not None:
-            _save_anchor_comparison(
-                current,
-                anchor,
-                anchor_source_image,
-                anchor_box,
-                match,
-                image_path.name,
-                annotated_dir,
-                anchor_name=anchor_name,
-                match_threshold=match_threshold,
-                reverse=reverse,
-                edge_reached=edge_reached,
-            )
-
-        # ----------------------------------------------------
-        # 6. Anchor 匹配失败
-        # ----------------------------------------------------
-        if not match.found or match.position is None:
-            if candidate is not None:
-                _append_keyframe(keyframes, candidate[0])
-                candidate = None
-
-            _debug_log(debug,
-                "[%s] match failed; re-anchor at %s",
-                direction_name,
-                image_path.name,
-            )
-
-            # 当前帧开启新分段，重建锚点并保留边界帧，避免丢失新内容。
-            anchor = frame_anchor
-            anchor_name = image_path.name
-            anchor_source_image = current
-            anchor_box = frame_anchor_box
-            _append_keyframe(keyframes, image_path)
-            continue
-
-        position_y = match.position[1]
-
-        # ----------------------------------------------------
-        # 7. Anchor 尚未到达目标边缘
-        # ----------------------------------------------------
-        if not edge_reached:
-            if candidate is not None:
-                _append_keyframe(keyframes, candidate[0])
-                candidate = None
-
-                anchor = frame_anchor
-                anchor_name = image_path.name
-                anchor_source_image = current
-                anchor_box = frame_anchor_box
-                _append_keyframe(keyframes, image_path)
-
-                _debug_log(debug,
-                    "[%s] candidate flushed; re-anchor=%s",
-                    direction_name,
-                    image_path.name,
-                )
-            else:
-                _debug_log(debug,
-                    "[%s] edge not reached; skip=%s",
-                    direction_name,
-                    image_path.name,
-                )
-
-            continue
-
-        # ----------------------------------------------------
-        # 8. Candidate 位置比较
-        # ----------------------------------------------------
-        if candidate is None:
-            candidate = (image_path, position_y)
-
-            _debug_log(debug,
-                "[%s] candidate initialized=%s y=%d",
-                direction_name,
-                image_path.name,
-                position_y,
-            )
-            continue
-
-        candidate_path, candidate_y = candidate
-        delta_y = position_y - candidate_y
-        tolerance = movement_tolerance_px
-
-        if not reverse:
-            # 正向：
-            # Y 越小，表示 Anchor 越靠近顶部。
-            if delta_y < -tolerance:
-                candidate = (image_path, position_y)
-
-                _debug_log(debug,
-                    "[forward] candidate updated=%s y=%d delta=%d",
-                    image_path.name,
-                    position_y,
-                    delta_y,
-                )
-
-            elif delta_y > tolerance:
-                # 超过容差向下回退，结束当前分段。
-                _append_keyframe(keyframes, candidate_path)
-                candidate = None
-
-                anchor = frame_anchor
-                anchor_name = image_path.name
-                anchor_source_image = current
-                anchor_box = frame_anchor_box
-                _append_keyframe(keyframes, image_path)
-
-                _debug_log(debug,
-                    "[forward] rollback; keep=%s re-anchor=%s",
-                    candidate_path.name,
-                    image_path.name,
-                )
-
-            else:
-                # ±5px 范围内视为位置不变。
-                _debug_log(debug,
-                    "[forward] movement within tolerance: %s",
-                    image_path.name,
-                )
-
-        else:
-            # 反向：
-            # Y 越大，表示 Anchor 越靠近底部。
-            if delta_y > tolerance:
-                candidate = (image_path, position_y)
-
-                _debug_log(debug,
-                    "[reverse] candidate updated=%s y=%d delta=%d",
-                    image_path.name,
-                    position_y,
-                    delta_y,
-                )
-
-            elif delta_y < -tolerance:
-                # 超过容差向上回退，结束当前分段。
-                _append_keyframe(keyframes, candidate_path)
-                candidate = None
-
-                anchor = frame_anchor
-                anchor_name = image_path.name
-                anchor_source_image = current
-                anchor_box = frame_anchor_box
-                _append_keyframe(keyframes, image_path)
-
-                _debug_log(debug,
-                    "[reverse] rollback; keep=%s re-anchor=%s",
-                    candidate_path.name,
-                    image_path.name,
-                )
-
-            else:
-                _debug_log(debug,
-                    "[reverse] movement within tolerance: %s",
-                    image_path.name,
-                )
-
-    # --------------------------------------------------------
-    # 9. 视频尾部处理
-    # --------------------------------------------------------
     if candidate is not None:
-        _append_keyframe(keyframes, candidate[0])
-
-    elif anchor is not None and anchor_name is not None:
-        # 没有 Candidate 时保留当前 Anchor。
-        anchor_path = next(
-            (
-                path for path in ordered_images
-                if path.name == anchor_name
-            ),
-            None,
-        )
-
-        if anchor_path is not None:
-            _append_keyframe(keyframes, anchor_path)
-
-    _debug_log(debug,
-        "[%s] completed: %d keyframes",
-        direction_name,
-        len(keyframes),
-    )
-
-    return DirectionResult(keyframes=keyframes)
+        selected.add(candidate[0])
+    if images:
+        selected.add(images[-1])
+    return [path for path in images if path in selected]
 
 
-# ============================================================
-# Anchor matching
-# ============================================================
+def _validate_match_threshold(match_threshold: float) -> None:
+    if not 0.0 <= match_threshold <= 1.0:
+        raise ValueError("match_threshold must be between 0 and 1")
+
 
 def locate_anchor(
     anchor_image: str | Path | np.ndarray,
     next_image: str | Path | np.ndarray,
     match_threshold: float = 0.80,
-    top_threshold: float = 0.25,
-    search_top_ratio: float = 0.05,
-    search_bottom_ratio: float = 0.92,
 ) -> AnchorMatch:
-    _validate_match_parameters(
-        match_threshold,
-        top_threshold,
-        search_top_ratio,
-        search_bottom_ratio,
-    )
-
-    anchor = (
-        read_image(anchor_image)
-        if isinstance(anchor_image, (str, Path))
-        else anchor_image
-    )
-
-    image = (
-        read_image(next_image)
-        if isinstance(next_image, (str, Path))
-        else next_image
-    )
-
+    """在整张正文中定位模板，返回左上角坐标，不限定目标区域。"""
+    _validate_match_threshold(match_threshold)
+    anchor = read_image(anchor_image) if isinstance(anchor_image, (str, Path)) else anchor_image
+    image = read_image(next_image) if isinstance(next_image, (str, Path)) else next_image
     anchor_gray = _to_gray(anchor)
     image_gray = _to_gray(image)
-
-    height, width = image_gray.shape
-    anchor_height, anchor_width = anchor_gray.shape
-
-    search_y1 = int(height * search_top_ratio)
-    search_y2 = int(height * search_bottom_ratio)
-
-    search_area = image_gray[search_y1:search_y2, :]
-
     if (
-        search_area.size == 0
-        or anchor_height > search_area.shape[0]
-        or anchor_width > search_area.shape[1]
+        not anchor_gray.size
+        or anchor_gray.shape[0] > image_gray.shape[0]
+        or anchor_gray.shape[1] > image_gray.shape[1]
+        or np.std(anchor_gray) < 1e-6
     ):
-        return AnchorMatch(False, None, None, False)
-
-    if float(np.std(anchor_gray)) < 1e-6:
-        return AnchorMatch(False, None, None, False)
-
-    result = cv2.matchTemplate(
-        search_area,
-        anchor_gray,
-        cv2.TM_CCOEFF_NORMED,
-    )
-
-    _, maximum, _, location = cv2.minMaxLoc(result)
-
-    score = float(maximum)
-
+        return AnchorMatch(False, None, None)
+    result = cv2.matchTemplate(image_gray, anchor_gray, cv2.TM_CCOEFF_NORMED)
+    _, score, _, location = cv2.minMaxLoc(result)
     if not np.isfinite(score):
-        return AnchorMatch(False, None, None, False)
+        return AnchorMatch(False, None, None)
+    return AnchorMatch(score >= match_threshold, score, location)
 
-    x = int(location[0])
-    y = search_y1 + int(location[1])
-
-    found = score >= match_threshold
-
-    return AnchorMatch(
-        found=found,
-        score=score,
-        position=(x, y),
-        at_top=(
-            found
-            and y <= int(height * top_threshold)
-        ),
-    )
-
-
-# ============================================================
-# Message box detection
-# ============================================================
 
 def find_nearest_message_box_in_image(
     image: np.ndarray,
     find_type: FindType,
     *,
-    chat_top_ratio: float = 0.12,
-    chat_bottom_ratio: float = 0.92,
     min_width: int = 35,
     min_height: int = 18,
     min_area: int = 300,
-    padding_y: int = 5,
     _debug: bool = False,
 ) -> dict[str, Any] | None:
     if find_type not in ("bottom", "top"):
         raise ValueError("find_type must be 'bottom' or 'top'")
 
-    _validate_ratio(chat_top_ratio, "chat_top_ratio")
-    _validate_ratio(chat_bottom_ratio, "chat_bottom_ratio")
-
-    if chat_top_ratio >= chat_bottom_ratio:
-        raise ValueError("chat_top_ratio must be smaller than chat_bottom_ratio")
-
-    detection = _detect_message_box(
-        image,
-        find_type,
-        chat_top_ratio=chat_top_ratio,
-        chat_bottom_ratio=chat_bottom_ratio,
-        min_width=min_width,
-        min_height=min_height,
-        min_area=min_area,
-        debug=_debug,
-    )
-
-    if detection is None:
-        return None
-
-    _, y1, _, y2 = detection["box"]
-
-    crop_y1 = max(0, y1 - padding_y)
-    crop_y2 = min(image.shape[0], y2 + padding_y)
-
-    detection["box"] = (
-        0,
-        crop_y1,
-        image.shape[1],
-        crop_y2,
-    )
-
-    detection["anchor_image"] = image[
-        crop_y1:crop_y2, :, :
-    ].copy()
-
-    return detection
-
-
-def _detect_message_box(
-    image: np.ndarray,
-    find_type: FindType,
-    *,
-    chat_top_ratio: float,
-    chat_bottom_ratio: float,
-    min_width: int,
-    min_height: int,
-    min_area: int,
-    debug: bool,
-) -> dict[str, Any] | None:
-    return _detect_message_boxes(
-        image,
-        chat_top_ratio=chat_top_ratio,
-        chat_bottom_ratio=chat_bottom_ratio,
-        min_width=min_width,
-        min_height=min_height,
-        min_area=min_area,
-        debug=debug,
-    )[find_type]
-
-
-def _detect_message_boxes(
-    image: np.ndarray,
-    *,
-    chat_top_ratio: float,
-    chat_bottom_ratio: float,
-    min_width: int,
-    min_height: int,
-    min_area: int,
-    debug: bool,
-) -> dict[FindType, dict[str, Any] | None]:
     candidates = _detect_message_box_candidates(
-        image,
-        chat_top_ratio=chat_top_ratio,
-        chat_bottom_ratio=chat_bottom_ratio,
-        min_width=min_width,
-        min_height=min_height,
-        min_area=min_area,
-        allow_bottom_clipped=False,
-        debug=debug,
+        image, min_width=min_width, min_height=min_height, min_area=min_area, debug=_debug,
     )
-
     if not candidates:
-        return {"bottom": None, "top": None}
-
-    targets = {
-        "bottom": max(
-            candidates,
-            key=lambda item: (item["box"][3], item["area"]),
-        ),
-        "top": min(
-            candidates,
-            key=lambda item: (item["box"][1], -item["area"]),
-        ),
-    }
-
-    return {
-        find_type: {
-            key: target[key]
-            for key in ("box", "message_box", "color")
-        }
-        for find_type, target in targets.items()
-    }
+        return None
+    if find_type == "bottom":
+        detection = max(candidates, key=lambda item: (item["box"][3], item["area"]))
+    else:
+        detection = min(candidates, key=lambda item: (item["box"][1], -item["area"]))
+    return detection
 
 
 def _detect_message_box_candidates(
     image: np.ndarray,
     *,
-    chat_top_ratio: float,
-    chat_bottom_ratio: float,
     min_width: int,
     min_height: int,
     min_area: int,
-    allow_bottom_clipped: bool,
     debug: bool = False,
 ) -> list[dict[str, Any]]:
     height, width = image.shape[:2]
@@ -881,8 +279,6 @@ def _detect_message_box_candidates(
         np.array([30, 255, 255], dtype=np.uint8),
     )
 
-    top = int(height * chat_top_ratio)
-    bottom = int(height * chat_bottom_ratio)
     effective_min_height = max(min_height, (height + 39) // 40)
 
     candidates: list[dict[str, Any]] = []
@@ -893,8 +289,6 @@ def _detect_message_box_candidates(
         ("orange", orange_mask),
     ):
         mask = source_mask.copy()
-        mask[:top, :] = 0
-        mask[bottom:, :] = 0
 
         if color_name == "white":
             mask[:, :int(width * 0.16)] = 0
@@ -933,13 +327,8 @@ def _detect_message_box_candidates(
             ):
                 continue
 
-            if (
-                y <= top + 1
-                or (
-                    not allow_bottom_clipped
-                    and y2 >= bottom - 1
-                )
-            ):
+            # 贴边的轮廓可能被截断，不作为新模板。缺少完整气泡时保留原帧。
+            if y <= 1 or y2 >= height - 1:
                 continue
 
             candidates.append({
@@ -1603,20 +992,6 @@ def is_blurry(
 # Image utilities
 # ============================================================
 
-def read_image(path: str | Path) -> np.ndarray:
-    path = Path(path)
-
-    image = cv2.imread(
-        str(path),
-        cv2.IMREAD_COLOR,
-    )
-
-    if image is None:
-        raise ValueError(f"Cannot read image: {path}")
-
-    return image
-
-
 def _to_gray(image: np.ndarray) -> np.ndarray:
     if image.ndim == 2:
         return image
@@ -1634,24 +1009,6 @@ def _to_gray(image: np.ndarray) -> np.ndarray:
         image,
         cv2.COLOR_BGR2GRAY,
     )
-
-
-def _crop_anchor(
-    image: np.ndarray,
-    crop: tuple[int, int, int, int],
-) -> np.ndarray | None:
-    x1, y1, x2, y2 = crop
-    height, width = image.shape[:2]
-
-    x1 = max(0, min(width, int(x1)))
-    y1 = max(0, min(height, int(y1)))
-    x2 = max(0, min(width, int(x2)))
-    y2 = max(0, min(height, int(y2)))
-
-    if x2 <= x1 or y2 <= y1:
-        return None
-
-    return image[y1:y2, x1:x2, :].copy()
 
 
 def _padded_anchor_box(
@@ -1686,113 +1043,8 @@ def _collect_images(input_dir: Path) -> list[Path]:
             if path.is_file()
             and path.suffix.lower() in IMAGE_SUFFIXES
         ),
-        key=_image_sort_key,
+        key=frame_file_sort_key,
     )
-
-
-def _append_keyframe(
-    keyframes: list[Path],
-    path: Path,
-) -> None:
-    if not any(item.name == path.name for item in keyframes):
-        keyframes.append(path)
-
-
-def _image_sort_key(path: Path) -> tuple:
-    """Sort frames by numeric frame index and timestamp."""
-    return frame_file_sort_key(path)
-
-
-def _frame_identity(
-    image_path: Path,
-    order_index: int,
-) -> tuple[int, float]:
-    """
-    尝试从文件名提取帧序号和时间。
-
-    文件名没有时间信息时，timestamp 使用 0。
-    这里只用于视觉观察元数据，不参与关键帧排序。
-    """
-    numbers = re.findall(
-        r"\d+(?:\.\d+)?",
-        image_path.stem,
-    )
-
-    frame_index = (
-        int(float(numbers[0]))
-        if numbers
-        else order_index
-    )
-
-    timestamp = (
-        float(numbers[-1])
-        if len(numbers) >= 2
-        else 0.0
-    )
-
-    return frame_index, timestamp
-
-
-# ============================================================
-# Validation
-# ============================================================
-
-def _validate_filter_parameters(
-    match_threshold: float,
-    top_threshold: float,
-    movement_tolerance_px: float,
-    search_top_ratio: float,
-    search_bottom_ratio: float,
-    chat_top_ratio: float,
-    chat_bottom_ratio: float,
-) -> None:
-    _validate_match_parameters(
-        match_threshold,
-        top_threshold,
-        search_top_ratio,
-        search_bottom_ratio,
-    )
-
-    _validate_ratio(chat_top_ratio, "chat_top_ratio")
-    _validate_ratio(chat_bottom_ratio, "chat_bottom_ratio")
-
-    if chat_top_ratio >= chat_bottom_ratio:
-        raise ValueError(
-            "chat_top_ratio must be smaller than chat_bottom_ratio"
-        )
-
-    if movement_tolerance_px < 0:
-        raise ValueError(
-            "movement_tolerance_px cannot be negative"
-        )
-
-
-def _validate_match_parameters(
-    match_threshold: float,
-    top_threshold: float,
-    search_top_ratio: float,
-    search_bottom_ratio: float,
-) -> None:
-    if not 0.0 <= match_threshold <= 1.0:
-        raise ValueError(
-            "match_threshold must be between 0 and 1"
-        )
-
-    _validate_ratio(top_threshold, "top_threshold")
-    _validate_ratio(search_top_ratio, "search_top_ratio")
-    _validate_ratio(search_bottom_ratio, "search_bottom_ratio")
-
-    if search_top_ratio >= search_bottom_ratio:
-        raise ValueError(
-            "search_top_ratio must be smaller than search_bottom_ratio"
-        )
-
-
-def _validate_ratio(value: float, name: str) -> None:
-    if not 0.0 <= value <= 1.0:
-        raise ValueError(
-            f"{name} must be between 0 and 1"
-        )
 
 
 # ============================================================
@@ -1809,9 +1061,9 @@ def _save_anchor_comparison(
     annotated_dir: Path,
     *,
     anchor_name: str | None,
-    match_threshold: float,
     reverse: bool,
-    edge_reached: bool,
+    distance: int | None,
+    decision: str,
 ) -> None:
     """
     保存 Anchor 匹配调试图。
@@ -1843,7 +1095,7 @@ def _save_anchor_comparison(
     )
 
     status = "matched" if match.found else "match failed"
-    label = f"{status} {label} anchor={anchor_name or 'unknown'} edge={edge_reached}"
+    label = f"{status} {label} dist={distance} {decision}"
     cv2.putText(
         annotated,
         label[:120],
@@ -1893,23 +1145,21 @@ def _save_anchor_comparison(
     cv2.putText(comparison, f"frame={image_name} anchor={anchor_name or 'unknown'}",
                 (10, target_height - 12), cv2.FONT_HERSHEY_SIMPLEX, 0.5,
                 (255, 255, 255), 1)
-    cv2.imwrite(str(annotated_dir / f"{direction}_{safe_name}"), comparison)
+    save_image(comparison, annotated_dir / f"{direction}_{safe_name}")
 
 
-if __name__ =="__main__":
+if __name__ == "__main__":
+    import argparse
 
-    keyframes = filter_chat_keyframes_bidirectional(
-        input_dir=r"F:\video_ocr\artifacts\keyframes\1a9d9ac108c782ffaaab5ba928e4039f\20261209_224403_512537_f4eacaca\frames_preprocessed",
-        output_dir=r"F:\video_ocr\artifacts\keyframes\1a9d9ac108c782ffaaab5ba928e4039f\20261209_224403_512537_f4eacaca\frames_up1",
-        scroll_type= "down",
-        match_threshold=0.80,
-        search_top_ratio=0.05,
-        search_bottom_ratio=0.92,
-        top_threshold=0.25,
-        movement_tolerance_px=5,
-        chat_top_ratio=0.08,
-        debug=True,
-    )
-
-    for path in keyframes:
+    parser = argparse.ArgumentParser(description="从已裁剪去重的正文目录筛选关键帧")
+    parser.add_argument("input_dir", type=Path)
+    parser.add_argument("output_dir", type=Path)
+    parser.add_argument("--scroll-type", choices=("up", "down"), required=True)
+    parser.add_argument("--debug", action="store_true")
+    args = parser.parse_args()
+    if args.debug:
+        logging.basicConfig(level=logging.DEBUG)
+    for path in filter_chat_keyframes_bidirectional(
+        args.input_dir, args.output_dir, scroll_type=args.scroll_type, debug=args.debug,
+    ):
         print(path)

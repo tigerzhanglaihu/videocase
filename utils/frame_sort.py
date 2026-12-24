@@ -19,7 +19,7 @@ def _natural_name_key(name: str) -> tuple[tuple[int, int | str], ...]:
 
 
 def frame_file_sort_key(path: str | Path) -> tuple:
-    """Sort frame files by numeric frame index, then numeric video time.
+    """Sort by global video time. Backfill indices restart in each decoded interval.
 
     Names without a parseable frame index use natural filename order.
     Supports both padded and unpadded names, such as
@@ -33,4 +33,4 @@ def frame_file_sort_key(path: str | Path) -> tuple:
 
     time_match = _FRAME_TIME_RE.search(name)
     timestamp = float(time_match.group(1)) if time_match else math.inf
-    return (0, int(frame_match.group(1)), timestamp, _natural_name_key(name))
+    return (0, timestamp, int(frame_match.group(1)), _natural_name_key(name))
