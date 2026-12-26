@@ -23,7 +23,7 @@ from utils.filter_chat_keyframes import (
     observe_chat_frame_visual,
 )
 from utils.image_dedup import filter_similar_images
-from utils.merge_chat_json import reconcile_chat_messages
+from utils.merge_chat_json import ChatJsonMerger
 from utils.merge_long_image import merge_chat_images, plan_chat_stitching
 from utils.ocr_frame import ocr_frame
 from utils.ocr_long_chat import ocr_long_pic
@@ -184,7 +184,7 @@ def _generate_chat_frame_artifacts(
     }
 
     primary_ocr: list[dict[str, Any]] = []
-    secondary_ocr: list[dict[str, Any]] = []
+    frame_ocr: list[dict[str, Any]] = []
     merge_summary: dict[str, Any] | None = None
     long_image_dir = run_log.stage_dir("long_images")
     if primary_frames:
@@ -249,7 +249,21 @@ def _generate_chat_frame_artifacts(
                 })
             primary_ocr.append(record)
 
-    for index, frame_path in enumerate(secondary_frames):
+    # 正反向关键帧按原始文件名去重，保留双向归属。
+    frame_paths = {p.name: p for p in secondary_frames}
+    frame_paths.update({p.name: p for p in primary_frames})
+    primary_names = {p.name for p in primary_frames}
+    forward_names = {p.name for p in up_frames}
+    reverse_names = {p.name for p in down_frames}
+    for index, frame_path in enumerate(sorted(frame_paths.values(), key=frame_file_sort_key)):
+        frame_meta = dict(primary_meta if frame_path.name in primary_names else secondary_meta)
+        # 单帧不是长图，不携带长图拼接方向。
+        frame_meta.pop("merge_direction", None)
+        frame_meta["scan_directions"] = [
+            direction for direction, names in (
+                ("forward", forward_names), ("reverse", reverse_names)
+            ) if frame_path.name in names
+        ]
         record = ocr_frame(
             frame_path, recipient=recipient, platform=platform,
             crop_bounds=bounds, debug=debugflag,
@@ -260,7 +274,7 @@ def _generate_chat_frame_artifacts(
             **source,
             "frame_index": frame_index,
             "timestamp_seconds": timestamp_seconds,
-            **secondary_meta,
+            **frame_meta,
         }
         for message in record.get("messages", []):
             message.update({
@@ -268,17 +282,27 @@ def _generate_chat_frame_artifacts(
                 "ocr_source_file": frame_path.name,
                 "frame_index": frame_index,
                 "timestamp_seconds": timestamp_seconds,
-                **secondary_meta,
+                **frame_meta,
             })
-        secondary_ocr.append(record)
+        frame_ocr.append(record)
 
-    # 两个方向均未选出关键帧时保留原有的空会话结果。
-    if primary_ocr:
-        reconstruction = reconcile_chat_messages(primary_ocr, secondary_ocr)
-        messages = reconstruction.pop("messages")
-    else:
-        reconstruction, messages = {}, []
-    frame_records = [*primary_ocr, *secondary_ocr]
+    merger = ChatJsonMerger()
+    if debugflag:
+        json_dir = run_log.stage_dir("long_images").parent / "merge_json"
+        merger.save_json(primary_ocr, json_dir, prefix="mergn", debug_flag=debugflag)
+        merger.save_json(frame_ocr, json_dir, prefix="fram", debug_flag=debugflag)
+
+    merged_result = merger.merge(
+        primary_records=primary_ocr,
+        frame_records=frame_ocr,
+        debug_flag=debugflag,
+    )
+    if debugflag:
+        merger.save_json([merged_result], json_dir, prefix="result", debug_flag=debugflag)
+
+    messages = merged_result["messages"]
+    reconstruction = {key: value for key, value in merged_result.items() if key != "messages"}
+    frame_records = [*primary_ocr, *frame_ocr]
     return {
         "conversation": messages,
         "observations": frame_records,
@@ -292,6 +316,8 @@ def _generate_chat_frame_artifacts(
             "blurry_frames": len(blurry_names),
             "preprocessed_chat_frames": int(dedup_summary["kept"]),
             "ocr_frames": len(frame_records),
+            "primary_ocr_count": len(primary_ocr),
+            "frame_ocr_count": len(frame_ocr),
             "up_keyframes": len(up_frames),
             "down_keyframes": len(down_frames),
             "keyframes": len(up_frames) + len(down_frames),
